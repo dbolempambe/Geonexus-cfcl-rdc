@@ -1,97 +1,1607 @@
-<!DOCTYPE html>
-<html lang="fr">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Système national de surveillance forestière des CFCL — RDC</title>
-<meta name="claude:search" content="Prototype d’application web de surveillance forestière nationale centrée sur les concessions forestières communautaires. Navigation entre accueil, tableau de bord, carte, catalogue, fiches, suivi temporel, comparaison et administration, avec import CSV local. Interface verte et sobre, de type plateforme de veille environnementale.">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<title>Observatoire CFCL RDC</title>
+<meta name="claude:search" content="Plateforme cartographique interactive pour suivre le couvert forestier et l'occupation du sol des concessions forestières des communautés locales (CFCL) en République démocratique du Congo. On choisit une couche (occupation du sol, perte et gain, couvert), on fait glisser l'année de 2000 à 2025, on compare les CFCL et on importe ses propres limites. Ressemble à Global Forest Watch. Données de démonstration.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
 <style>
-:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
---bg:#f5f7f5;--surf:#fff;--txt:#1d2a22;--mut:#5c6b62;--line:#dfe6e1;--pri:#1f5e3b;--pri2:#2f7d52;--acc:#e8f2ec;--warn:#9a5b00;color-scheme:light}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1612;--surf:#18221c;--txt:#e3ebe6;--mut:#9aaba1;--line:#2a3830;--pri:#5fb585;--pri2:#7cc79c;--acc:#1f2e25;--warn:#e0a94a;color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#0f1612;--surf:#18221c;--txt:#e3ebe6;--mut:#9aaba1;--line:#2a3830;--pri:#5fb585;--pri2:#7cc79c;--acc:#1f2e25;--warn:#e0a94a;color-scheme:dark}
-*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
-body{margin:0;font-family:Inter,system-ui,sans-serif;background:var(--bg);color:var(--txt);font-size:15px;line-height:1.5}
-body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--surf)}
-header{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--surf);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:16px;padding:10px 20px;flex-wrap:wrap}
-.brand{font-weight:700;color:var(--pri)}nav{display:flex;gap:4px;flex-wrap:wrap}
-nav a{color:var(--mut);text-decoration:none;padding:6px 10px;border-radius:6px;font-size:14px}nav a.on,nav a:hover{background:var(--acc);color:var(--pri)}
-main{max-width:1200px;margin:0 auto;padding:24px 20px}h1{font-size:26px;margin:0 0 6px}h2{font-size:18px;margin:0 0 12px}
-.mut{color:var(--mut)}.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
-.card{background:var(--surf);border:1px solid var(--line);border-radius:10px;padding:16px}
-.kpi b{display:block;font-size:22px;color:var(--pri)}.kpi .na{font-size:14px;color:var(--warn);font-weight:600}
-.btn{display:inline-block;background:var(--pri);color:#fff;border:0;border-radius:6px;padding:8px 14px;cursor:pointer;text-decoration:none;font:inherit}
-.btn.sec{background:var(--acc);color:var(--pri)}
-.map{height:60vh;min-height:320px;border-radius:10px;border:1px solid var(--line);background:repeating-linear-gradient(45deg,var(--acc),var(--acc) 12px,var(--surf) 12px,var(--surf) 24px);display:flex;align-items:center;justify-content:center;text-align:center;padding:20px}
-.split{display:grid;gap:14px;grid-template-columns:260px 1fr}@media(max-width:760px){.split{grid-template-columns:1fr}}
-label{display:block;font-size:13px;color:var(--mut);margin:8px 0 2px}input,select{width:100%;padding:7px;border:1px solid var(--line);border-radius:6px;background:var(--surf);color:var(--txt);font:inherit}
-.tw{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line)}th{cursor:pointer;color:var(--mut)}tbody tr{cursor:pointer}tbody tr:hover{background:var(--acc)}
-.empty{padding:28px;text-align:center;color:var(--mut)}.badge{font-size:12px;background:var(--acc);color:var(--pri);padding:2px 8px;border-radius:99px}
-.note{border-left:3px solid var(--warn);padding:8px 12px;background:var(--surf);font-size:14px;margin:12px 0}
-.view{display:none}.view.on{display:block}
+/* Disposition : carte à gauche, panneau d'analyse à droite (empilés sur téléphone). Palette : vert forêt, rouge de perte, bleu de gain, gris-vert neutre. */
+:root{
+  --bg:#eaf0ed; --surface:#ffffff; --surface2:#f3f7f5; --fg:#12201a; --muted:#53655d; --line:#d2dcd7;
+  --accent:#17694a; --accent-fg:#ffffff; --loss:#c63d2a; --gain:#2879b8; --hl:#17694a;
+  --sea:#dbe7ec; --land:#f2f5ee; --coast:#8ea39a; --grid:#bccdd4; --eq:#7fa0ad; --halo:#ffffff; --ol:#2c4439;
+  --lc0:#1b5e37; --lc1:#7db35c; --lc2:#dccb78; --lc3:#e0904f; --lc4:#4a97cf; --lc5:#8c8189;
+  --l0:#f3d06b; --l1:#f0a64a; --l2:#e8763a; --l3:#d44a2c; --l4:#b02a24; --l5:#7a1519; --gn:#2b86c5; --fo:#4f8a62; --nf:#d7dcd2;
+  --k0:#d7dcd2; --k1:#c9e1b3; --k2:#97cc86; --k3:#5fae6a; --k4:#2f8650; --k5:#145a38;
+  --m0:#6fae58; --m1:#e6c34a; --m2:#e8763a; --m3:#a82a24; --mu:#5b6f9e;
+  --s1:#2f6fb0; --s2:#d9822b; --s3:#7b4fa3;
+  --shadow:0 1px 2px rgba(18,32,26,.08),0 6px 20px rgba(18,32,26,.08);
+  --font-display:"Space Grotesk",system-ui,sans-serif; --font-body:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0c1511; --surface:#141f1a; --surface2:#1a2822; --fg:#e4efe8; --muted:#9bb0a5; --line:#2a3b34;
+  --accent:#4fbf8a; --accent-fg:#06150e; --loss:#ee6a50; --gain:#5aa9e6; --hl:#4fbf8a;
+  --sea:#0b1a22; --land:#1a2a23; --coast:#4a6659; --grid:#24363f; --eq:#3c5a68; --halo:#0c1511; --ol:#cfe3d7;
+  --lc0:#2f8a52; --lc1:#8fc46a; --lc2:#d6c273; --lc3:#e2965a; --lc4:#5aa8de; --lc5:#9b909a;
+  --l0:#f6dc82; --l1:#f3b25b; --l2:#ee8548; --l3:#e05a3a; --l4:#c23a30; --l5:#8f2227; --gn:#4a9ad8; --fo:#3b7a53; --nf:#2b3b34;
+  --k0:#2b3b34; --k1:#3d6a49; --k2:#4f8f5a; --k3:#5fae6a; --k4:#7bc983; --k5:#a6e3a0;
+  --m0:#7fbf68; --m1:#eacb5a; --m2:#ee8548; --m3:#d9473c; --mu:#8aa0d0;
+  --s1:#6aa6e6; --s2:#f0a050; --s3:#b08ae0;
+  --shadow:0 1px 2px rgba(0,0,0,.4),0 6px 20px rgba(0,0,0,.35);
+  color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0c1511; --surface:#141f1a; --surface2:#1a2822; --fg:#e4efe8; --muted:#9bb0a5; --line:#2a3b34;
+  --accent:#4fbf8a; --accent-fg:#06150e; --loss:#ee6a50; --gain:#5aa9e6; --hl:#4fbf8a;
+  --sea:#0b1a22; --land:#1a2a23; --coast:#4a6659; --grid:#24363f; --eq:#3c5a68; --halo:#0c1511; --ol:#cfe3d7;
+  --lc0:#2f8a52; --lc1:#8fc46a; --lc2:#d6c273; --lc3:#e2965a; --lc4:#5aa8de; --lc5:#9b909a;
+  --l0:#f6dc82; --l1:#f3b25b; --l2:#ee8548; --l3:#e05a3a; --l4:#c23a30; --l5:#8f2227; --gn:#4a9ad8; --fo:#3b7a53; --nf:#2b3b34;
+  --k0:#2b3b34; --k1:#3d6a49; --k2:#4f8f5a; --k3:#5fae6a; --k4:#7bc983; --k5:#a6e3a0;
+  --m0:#7fbf68; --m1:#eacb5a; --m2:#ee8548; --m3:#d9473c; --mu:#8aa0d0;
+  --s1:#6aa6e6; --s2:#f0a050; --s3:#b08ae0;
+  --shadow:0 1px 2px rgba(0,0,0,.4),0 6px 20px rgba(0,0,0,.35);
+  color-scheme:dark}
+
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{background:var(--bg);color:var(--fg);font:14px/1.45 var(--font-body);padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:12px;font-variant-numeric:tabular-nums}
+h1,h2,h3{font-family:var(--font-display);margin:0;letter-spacing:-.01em;text-wrap:balance}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.sr{position:absolute;left:-9999px;top:0;width:1px;height:1px;opacity:0}
+
+.head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px 20px;flex-wrap:wrap;margin-bottom:12px}
+.brand h1{font-size:22px;font-weight:700}
+.brand p{margin:2px 0 0;color:var(--muted);max-width:60ch}
+.pill{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:4px 10px;font-size:12px;color:var(--muted)}
+.pill i{width:8px;height:8px;border-radius:50%;background:var(--m1);display:block}
+
+.main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,430px);gap:12px;height:calc(100svh - 104px);min-height:600px}
+.mapcard,.panel{background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);min-width:0;overflow:hidden}
+.mapcard{display:grid;grid-template-rows:minmax(0,1fr) auto}
+.mapwrap{position:relative;min-height:0;overflow:hidden}
+#map{width:100%;height:100%;display:block;background:var(--sea);touch-action:none;cursor:grab;user-select:none}
+#map:active{cursor:grabbing}
+.land{fill:var(--land);stroke:var(--coast);stroke-width:1.2;vector-effect:non-scaling-stroke}
+.gl{stroke:var(--grid);stroke-width:1;vector-effect:non-scaling-stroke;opacity:.75}
+.gl.eq{stroke:var(--eq);opacity:1;stroke-dasharray:6 4}
+.glt{fill:var(--muted);font-family:var(--font-body);font-weight:500}
+.provb{fill:none;stroke:var(--coast);stroke-width:.9;vector-effect:non-scaling-stroke;stroke-dasharray:5 3;opacity:.8;pointer-events:none}
+.drw{fill:color-mix(in srgb,var(--accent) 22%,transparent);stroke:var(--accent);stroke-width:2;vector-effect:non-scaling-stroke;pointer-events:none}
+.drp{fill:var(--surface);stroke:var(--accent);stroke-width:2;vector-effect:non-scaling-stroke;pointer-events:none}
+.drp.f{fill:var(--accent)}
+.mapwrap.drawing #map{cursor:crosshair}
+.drawbar{position:absolute;z-index:3;left:50%;top:56px;transform:translateX(-50%);display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:center;background:var(--surface);border:1px solid var(--accent);border-radius:10px;padding:6px 8px;box-shadow:var(--shadow);font-size:12.5px;max-width:calc(100% - 20px)}
+.drawbar .btn{padding:5px 9px}
+.kv{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.kv .full{grid-column:1/-1}
+.auto input{background:var(--surface2);color:var(--fg)}
+.badge{display:inline-block;font-size:10.5px;border-radius:999px;padding:0 6px;margin-left:4px;background:var(--surface2);border:1px solid var(--line);color:var(--muted)}
+.fl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;align-items:center;border-bottom:1px solid var(--line);padding:8px 2px}
+.fl b{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fl small{color:var(--muted)}
+.fl .btns{margin:0}
+.lf{pointer-events:visiblePainted}
+.lfP{fill:var(--c);fill-opacity:.55;stroke:var(--c);stroke-width:1;vector-effect:non-scaling-stroke}
+.lfL{fill:none;stroke:var(--c);stroke-width:1.8;vector-effect:non-scaling-stroke;stroke-linejoin:round}
+.lfT{fill:none;stroke:var(--c);stroke-width:8;stroke-linecap:round;vector-effect:non-scaling-stroke}
+.hlp{fill:none;stroke:var(--fg);stroke-width:3;vector-effect:non-scaling-stroke;pointer-events:none}
+.lcard{padding:9px 10px}.lcard.on{border-color:var(--accent)}
+.lrow{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 8px;align-items:center}
+.lrow .btns{grid-column:1/-1;margin:0}
+.lname{border:0;background:transparent;text-align:left;padding:0;min-width:0}
+.lname b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lname small{color:var(--muted)}
+.lv input{width:18px;height:18px}
+.lop{display:flex;gap:8px;align-items:center;margin-top:6px;font-size:12px;color:var(--muted)}.lop input{flex:1;min-width:0;accent-color:var(--accent)}
+.cle{display:flex;gap:6px;align-items:center;margin:3px 0}.cle input[type=color]{width:34px;height:30px;padding:1px;flex:none;border:1px solid var(--line);border-radius:6px;background:var(--surface)}
+.cle input[type=text]{padding:5px 8px}
+.thb{border:0;background:transparent;font-weight:500;color:var(--muted);padding:0;white-space:nowrap}
+tr.trow{cursor:pointer}tr.trow:hover td,tr.trow.on td{background:var(--surface2)}
+tr.trow.on td{box-shadow:inset 0 0 0 1px var(--accent)}
+.legend{max-height:calc(100% - 130px);overflow:auto}
+.rw{display:flex;align-items:center;gap:4px}.rw .row{flex:1;min-width:0}
+.rx{flex:none;width:30px;height:30px;border:1px solid var(--line);background:var(--surface);border-radius:8px;color:var(--muted);font-size:13px;line-height:1}
+.rx:hover{background:var(--surface2);color:var(--loss);border-color:var(--loss)}
+.bmmenu{position:absolute;z-index:4;top:10px;right:56px;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:9px 12px;box-shadow:var(--shadow);font-size:13px;display:grid;gap:5px;max-width:calc(100% - 76px)}
+.bmmenu label{display:flex;gap:7px;align-items:center}.bmmenu small{color:var(--muted);max-width:230px}
+.attr{position:absolute;right:10px;bottom:44px;z-index:2;font-size:10.5px;color:var(--fg);background:color-mix(in srgb,var(--surface) 85%,transparent);padding:2px 6px;border-radius:6px;max-width:min(70%,420px)}
+.hasbase .land{fill:none;stroke:#fff;stroke-width:1.6}.hasbase .gl{opacity:.3}.hasbase .glt{fill:#fff;stroke:#000;stroke-width:.4;paint-order:stroke}
+.pv{fill:var(--muted);font-family:var(--font-body);font-weight:500;text-anchor:middle;opacity:.8;pointer-events:none;letter-spacing:.04em}
+.c0{fill:var(--lc0)}.c1{fill:var(--lc1)}.c2{fill:var(--lc2)}.c3{fill:var(--lc3)}.c4{fill:var(--lc4)}.c5{fill:var(--lc5)}
+.l0{fill:var(--l0)}.l1{fill:var(--l1)}.l2{fill:var(--l2)}.l3{fill:var(--l3)}.l4{fill:var(--l4)}.l5{fill:var(--l5)}
+.gn{fill:var(--gn)}.fo{fill:var(--fo)}.nf{fill:var(--nf)}
+.k0{fill:var(--k0)}.k1{fill:var(--k1)}.k2{fill:var(--k2)}.k3{fill:var(--k3)}.k4{fill:var(--k4)}.k5{fill:var(--k5)}
+.cfc path{shape-rendering:crispEdges;pointer-events:none}
+.ring{opacity:.5}
+.ol{fill:rgba(128,128,128,.001);stroke:var(--ol);stroke-width:1.3;vector-effect:non-scaling-stroke;cursor:pointer}
+.ol:hover{stroke-width:2.4}
+.ol.sel{stroke:var(--accent);stroke-width:2.8}
+.ol.usr{stroke:var(--accent);stroke-dasharray:6 3}
+.bufol{fill:none;stroke:var(--ol);stroke-width:1;stroke-dasharray:3 4;vector-effect:non-scaling-stroke;pointer-events:none;opacity:.8}
+.mk{stroke:var(--halo);stroke-width:1.6;vector-effect:non-scaling-stroke;cursor:pointer}
+.m0{fill:var(--m0)}.m1{fill:var(--m1)}.m2{fill:var(--m2)}.m3{fill:var(--m3)}.mu{fill:var(--mu)}
+.mksel{fill:none;stroke:var(--accent);stroke-width:2.4;vector-effect:non-scaling-stroke;pointer-events:none}
+.lbl{fill:var(--fg);stroke:var(--halo);paint-order:stroke;stroke-linejoin:round;font-family:var(--font-body);font-weight:600;text-anchor:middle;pointer-events:none}
+
+.ctl{position:absolute;z-index:2;display:flex;gap:6px}
+.ctl.tl{top:10px;left:10px;right:64px;flex-wrap:wrap}
+.ctl.tr{top:10px;right:10px;flex-direction:column}
+.seg{display:inline-flex;background:var(--surface);border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow);overflow:hidden;max-width:100%}
+.seg button{border:0;background:transparent;padding:7px 11px;font-weight:500;font-size:13px;color:var(--muted);white-space:nowrap}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg)}
+.ib{width:36px;height:36px;display:grid;place-items:center;border:1px solid var(--line);background:var(--surface);border-radius:10px;box-shadow:var(--shadow);color:var(--fg)}
+.ib:hover{background:var(--surface2)}
+.ib svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.legend{position:absolute;z-index:2;left:10px;bottom:10px;max-width:min(250px,calc(100% - 130px));background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:9px 11px;box-shadow:var(--shadow);font-size:12px}
+.legend h4{margin:0 0 6px;font:600 12px var(--font-display);letter-spacing:.02em}
+.lg{display:flex;align-items:center;gap:7px;margin:2px 0;min-width:0}
+.sw{width:12px;height:12px;border-radius:3px;flex:none;border:1px solid rgba(0,0,0,.12)}
+.ramp{height:8px;border-radius:4px;background:linear-gradient(90deg,var(--l0),var(--l1),var(--l2),var(--l3),var(--l4),var(--l5));margin:4px 0 2px}
+.rampl{display:flex;justify-content:space-between;color:var(--muted)}
+.lgsep{border-top:1px solid var(--line);margin:7px 0 5px;padding-top:6px;color:var(--muted)}
+.dots{display:flex;gap:4px;align-items:center;margin-top:3px}
+.dots span{width:11px;height:11px;border-radius:50%;border:1.5px solid var(--halo)}
+.scale{position:absolute;right:10px;bottom:10px;z-index:2;font-size:11px;color:var(--fg);text-align:center;background:color-mix(in srgb,var(--surface) 82%,transparent);padding:3px 6px;border-radius:6px}
+.scale i{display:block;height:5px;border:1.5px solid var(--fg);border-top:0;margin:0 auto 2px}
+.tip{position:absolute;z-index:3;pointer-events:none;background:var(--fg);color:var(--bg);border-radius:8px;padding:6px 9px;font-size:12px;max-width:240px;box-shadow:var(--shadow)}
+.tip b{display:block;font-weight:600}
+
+.timeline{display:flex;align-items:center;gap:12px;padding:10px 14px;border-top:1px solid var(--line);background:var(--surface)}
+.timeline input[type=range]{flex:1;min-width:0;accent-color:var(--accent);height:28px;margin:0}
+.yr{font:700 22px var(--font-display);min-width:3.2ch;text-align:right}
+.play{width:38px;height:38px;border-radius:50%;border:0;background:var(--accent);color:var(--accent-fg);display:grid;place-items:center;flex:none}
+.play svg{width:16px;height:16px;fill:currentColor}
+.tlabel{font-size:11px;color:var(--muted);display:flex;flex-direction:column;line-height:1.2}
+
+.panel{display:grid;grid-template-rows:auto minmax(0,1fr)}
+.tabs{display:flex;border-bottom:1px solid var(--line);background:var(--surface2);overflow-x:auto}
+.tabs button{flex:1;border:0;background:transparent;padding:11px 10px;font-weight:500;color:var(--muted);border-bottom:2px solid transparent;white-space:nowrap}
+.tabs button[aria-selected="true"]{color:var(--fg);border-bottom-color:var(--accent);background:var(--surface)}
+.tabbody{overflow:auto;padding:14px;min-height:0}
+.note{background:var(--surface2);border:1px solid var(--line);border-radius:10px;padding:9px 11px;color:var(--muted);font-size:12.5px;margin-bottom:12px}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:12px}
+.stat{border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--surface)}
+.stat small{display:block;color:var(--muted);font-size:11.5px}
+.stat b{font:600 17px var(--font-display)}
+.stat span{color:var(--muted);font-size:12px}
+.ctrls{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-bottom:10px}
+.ctrls .full{grid-column:1/-1}
+input[type=search],select,textarea,input[type=text]{width:100%;border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:8px 10px;min-width:0}
+textarea{font:12px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;resize:vertical}
+label.f{display:block;font-size:12px;color:var(--muted);margin-bottom:3px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:10px;width:100%;text-align:left;border:1px solid transparent;border-bottom-color:var(--line);background:transparent;padding:9px 6px;border-radius:8px}
+.row:hover{background:var(--surface2)}
+.row[aria-current="true"]{background:var(--surface2);border-color:var(--accent)}
+.row b{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row small{color:var(--muted);display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pct{font:600 14px var(--font-display);text-align:right;min-width:5ch}
+.spark{width:64px;height:22px}
+.spark path{fill:none;stroke:var(--loss);stroke-width:1.5}
+.tag{display:inline-block;font-size:10.5px;border:1px solid var(--accent);color:var(--accent);border-radius:999px;padding:0 6px;margin-left:4px;vertical-align:1px}
+.dh h2{font-size:19px}
+.dh p{margin:2px 0 10px;color:var(--muted)}
+.btns{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 12px}
+.btn{border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:7px 11px;font-weight:500}
+.btn:hover{background:var(--surface2)}
+.btn.pri{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
+.sec{margin:16px 0 6px;font-size:13.5px;font-weight:600;font-family:var(--font-display)}
+.sub{color:var(--muted);font-size:12.5px;margin:0 0 6px}
+.chart{width:100%;height:auto;display:block}
+.chart .ax{stroke:var(--line);stroke-width:1}
+.chart .gr{stroke:var(--line);stroke-width:1;stroke-dasharray:2 3}
+.chart text{fill:var(--muted);font-size:10px;font-family:var(--font-body)}
+.chart .bl{fill:var(--loss)}.chart .bg{fill:var(--gain)}
+.chart .hl{fill:var(--hl);opacity:.14}
+.chart .cr{stroke:var(--fg);stroke-dasharray:3 3;stroke-width:1;opacity:.6}
+.chart .ln{fill:none;stroke-width:2.2;stroke-linejoin:round;stroke-linecap:round}
+.chart .lnd{fill:none;stroke-width:2;stroke-dasharray:2 4;opacity:.55}
+.s1{stroke:var(--s1);fill:var(--s1)}.s2{stroke:var(--s2);fill:var(--s2)}.s3{stroke:var(--s3);fill:var(--s3)}
+.cleg{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin:4px 0 6px}
+.cleg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.stack{display:flex;height:14px;border-radius:7px;overflow:hidden;border:1px solid var(--line);margin:6px 0 8px}
+.stack span{display:block;min-width:0}
+.lcr{display:grid;grid-template-columns:14px minmax(0,1fr) auto auto;gap:8px;align-items:center;padding:3px 0;font-size:13px}
+.lcr em{font-style:normal;color:var(--muted);font-size:12px}
+.cmp{display:grid;gap:8px;grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:10px}
+.tbl{overflow-x:auto;border:1px solid var(--line);border-radius:10px}
+table{border-collapse:collapse;width:100%;font-size:12.5px;min-width:360px}
+th,td{padding:7px 9px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+th:first-child,td:first-child{text-align:left;position:sticky;left:0;background:var(--surface)}
+thead th{color:var(--muted);font-weight:500;background:var(--surface2)}
+tr:last-child td{border-bottom:0}
+.eff{display:grid;gap:7px;margin:6px 0}
+.effr{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1.6fr) auto;gap:8px;align-items:center;font-size:12.5px}
+.bar{height:9px;border-radius:5px;background:var(--surface2);border:1px solid var(--line);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--loss)}
+.bar i.a{background:var(--accent)}.bar i.t{background:var(--s2)}
+.empty{color:var(--muted);padding:26px 8px;text-align:center}
+.card{border:1px solid var(--line);border-radius:10px;padding:11px 12px;margin-bottom:12px;background:var(--surface)}
+.card h3{font-size:14px;margin-bottom:6px}
+.card p{margin:4px 0 8px;color:var(--muted);font-size:12.5px}
+.log{font-size:12px;color:var(--muted);white-space:pre-wrap;margin-top:6px}
+ul.src{margin:6px 0 0;padding-left:18px;color:var(--muted);font-size:12.5px}
+ul.src li{margin:3px 0}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:max(18px,env(safe-area-inset-bottom,0px));background:var(--fg);color:var(--bg);padding:9px 14px;border-radius:10px;z-index:20;box-shadow:var(--shadow);max-width:calc(100% - 32px);font-size:13px}
+
+.embed .head,.embed .panel{display:none}
+.embed .main{display:block;height:calc(100svh - 24px);min-height:360px}
+.embed .mapcard{height:100%}
+@media (max-width:960px){
+  .main{display:block;height:auto;min-height:0}
+  .mapcard{height:72svh;min-height:430px}
+  .panel{margin-top:12px;display:block}
+  .tabbody{overflow:visible}
+  .embed .mapcard{height:calc(100svh - 24px)}
+}
+@media (max-width:520px){
+  .seg button{padding:7px 8px;font-size:12px}
+  .cmp{grid-template-columns:1fr}
+  .tlabel{display:none}
+}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
 </style>
-</head>
-<body>
-<header><span class="brand">🌳 SNSF-CFCL · RDC</span><nav id="nav"></nav></header>
-<main>
-<section class="view" id="v-accueil">
- <h1>Système national de surveillance forestière des CFCL — RDC</h1>
- <p class="mut">Surveillance de la couverture forestière nationale et suivi-évaluation des Concessions forestières des communautés locales, depuis leur attribution.</p>
- <div class="note">Prototype de phase 1 : structure, navigation et design. Aucune donnée réelle n’est encore chargée ; aucun résultat forestier n’est affiché.</div>
- <div class="grid">
-  <a class="card" href="#tableau" style="text-decoration:none;color:inherit"><h2>Tableau de bord</h2><span class="mut">Indicateurs nationaux</span></a>
-  <a class="card" href="#carte" style="text-decoration:none;color:inherit"><h2>Carte interactive</h2><span class="mut">Forêts, pertes, CFCL</span></a>
-  <a class="card" href="#catalogue" style="text-decoration:none;color:inherit"><h2>Catalogue des CFCL</h2><span class="mut">Recherche et fiches</span></a>
-  <a class="card" href="#comparaison" style="text-decoration:none;color:inherit"><h2>Analyses forestières</h2><span class="mut">Comparaison selon le PSG</span></a>
- </div>
-</section>
-<section class="view" id="v-tableau"><h1>Tableau de bord national</h1><p class="mut">Valeurs calculées à partir des données chargées uniquement.</p><div class="grid" id="kpis"></div></section>
-<section class="view" id="v-carte"><h1>Carte interactive nationale</h1>
- <div class="split"><div class="card"><h2>Couches</h2><div id="layers"></div><h2 style="margin-top:14px">Légende</h2><p class="mut">Aucune couche chargée.</p></div>
- <div class="map"><div><b>Moteur cartographique à intégrer en phase 2</b><br><span class="mut">Fond de carte, limites administratives, CFCL et rasters forestiers à connecter.</span></div></div></div>
-</section>
-<section class="view" id="v-catalogue"><h1>Catalogue des CFCL</h1>
- <div class="card"><div class="grid"><div><label>Recherche</label><input id="q" placeholder="Nom de la CFCL"></div><div><label>Province</label><select id="fp"><option value="">Toutes</option></select></div><div><label>Statut du PSG</label><select id="fs"><option value="">Tous</option></select></div></div></div>
- <div class="card tw" style="margin-top:14px"><table><thead><tr><th data-k="nom">Nom</th><th data-k="province">Province</th><th data-k="territoire">Territoire</th><th data-k="superficie_ha">Superficie (ha)</th><th data-k="annee_attribution">Année d’attribution</th><th data-k="statut_attribution">Statut</th><th data-k="statut_psg">PSG</th></tr></thead><tbody id="tb"></tbody></table><div id="tbe" class="empty"></div></div>
-</section>
-<section class="view" id="v-fiche"><h1>Fiche CFCL</h1><div id="fiche"></div></section>
-<section class="view" id="v-suivi"><h1>Suivi historique forestier</h1><div class="card empty">Données non disponibles. Les séries annuelles seront produites par Google Earth Engine (phase 5).</div></section>
-<section class="view" id="v-comparaison"><h1>Comparaison selon le statut du PSG</h1><div class="note">Une comparaison descriptive n’établit pas un effet causal du PSG.</div><div class="card empty">Données non disponibles (phase 6).</div></section>
-<section class="view" id="v-analyses"><h1>Analyses statistiques</h1><div class="card empty">Données non disponibles (phase 7).</div></section>
-<section class="view" id="v-rapports"><h1>Rapports et exportations</h1><div class="card"><button class="btn" id="exp">Exporter le catalogue (CSV)</button> <span class="mut" id="expm"></span></div></section>
-<section class="view" id="v-admin"><h1>Administration</h1>
- <div class="card"><h2>Importer des CFCL (CSV)</h2><p class="mut">Colonnes reconnues : nom, province, territoire, superficie_ha, annee_attribution, statut_attribution, statut_psg. Les données restent dans votre navigateur.</p>
- <input type="file" id="f" accept=".csv"> <p id="fm" class="mut"></p><button class="btn sec" id="clr">Vider les données locales</button></div>
-</section>
-</main>
+
+<div class="app" id="app">
+  <header class="head">
+    <div class="brand">
+      <h1>Observatoire CFCL RDC</h1>
+      <p>Couvert forestier et occupation du sol des concessions forestières des communautés locales</p>
+    </div>
+    <span class="pill" id="demopill" title="Les CFCL, leurs limites et les images satellites de cette page sont fictifs. Importez vos propres limites et statistiques dans l'onglet Données."><i></i>Données de démonstration</span>
+  </header>
+
+  <main class="main">
+    <section class="mapcard" aria-label="Carte interactive">
+      <div class="mapwrap" id="mapwrap" tabindex="0" aria-label="Carte. Flèches pour déplacer, plus et moins pour zoomer.">
+        <svg id="map" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Carte des CFCL de la République démocratique du Congo">
+          <g id="tiles"></g>
+          <g id="grat"></g>
+          <path id="drc" class="land"/>
+          <g id="provb"></g>
+          <g id="prov"></g>
+          <g id="lyr"></g>
+          <g id="cells"></g>
+          <g id="outl"></g>
+          <g id="mks"></g>
+          <g id="draw"></g>
+          <g id="hlg"></g>
+        </svg>
+        <div class="ctl tl">
+          <div class="seg" role="group" aria-label="Couche affichée" id="layers">
+            <button type="button" data-layer="lc" aria-pressed="true">Occupation du sol</button>
+            <button type="button" data-layer="loss" aria-pressed="false">Perte et gain</button>
+            <button type="button" data-layer="canopy" aria-pressed="false">Couvert forestier</button>
+          </div>
+        </div>
+        <div class="ctl tr">
+          <button class="ib" type="button" id="zin" aria-label="Zoom avant"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+          <button class="ib" type="button" id="zout" aria-label="Zoom arrière"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+          <button class="ib" type="button" id="bmbtn" aria-label="Fond de carte" aria-expanded="false" aria-controls="bmmenu"><svg viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 12l9 5 9-5"/><path d="M3 16l9 5 9-5"/></svg></button>
+          <button class="ib" type="button" id="zhome" aria-label="Voir toute la RDC"><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg></button>
+        </div>
+        <div class="bmmenu" id="bmmenu" hidden role="radiogroup" aria-label="Fond de carte">
+          <b>Fond de carte</b>
+          <label><input type="radio" name="bm" value="none"> Simple (sans image)</label>
+          <label><input type="radio" name="bm" value="osm"> OpenStreetMap</label>
+          <label><input type="radio" name="bm" value="sat"> Image satellite (Esri)</label>
+          <small id="bmnote">Les fonds en ligne se chargent depuis internet.</small>
+        </div>
+        <div class="attr" id="attr" hidden></div>
+        <div class="legend" id="legend"></div>
+        <div class="drawbar" id="drawbar" hidden></div>
+        <div class="scale" id="scale"></div>
+        <div class="tip" id="tip" hidden></div>
+      </div>
+      <div class="timeline">
+        <button class="play" type="button" id="play" aria-label="Lancer l'animation"></button>
+        <div class="tlabel"><span>Année</span><span>2000 à 2025</span></div>
+        <input type="range" id="yearr" min="2000" max="2025" step="1" value="2025" aria-label="Année affichée">
+        <div class="yr" id="yrl">2025</div>
+      </div>
+    </section>
+
+    <aside class="panel">
+      <div class="tabs" role="tablist" id="tabs">
+        <button role="tab" type="button" data-tab="list" aria-selected="true">CFCL</button>
+        <button role="tab" type="button" data-tab="detail" aria-selected="false">Détail</button>
+        <button role="tab" type="button" data-tab="compare" aria-selected="false">Comparer</button>
+        <button role="tab" type="button" data-tab="fiche" aria-selected="false">Fiche</button>
+        <button role="tab" type="button" data-tab="couches" aria-selected="false">Couches</button>
+        <button role="tab" type="button" data-tab="data" aria-selected="false">Données</button>
+      </div>
+      <div class="tabbody" id="tabbody"></div>
+    </aside>
+  </main>
+  <div class="toast" id="toast" role="status" hidden></div>
+</div>
+
 <script>
-const V={accueil:"Accueil",tableau:"Tableau de bord",carte:"Carte",catalogue:"Catalogue",suivi:"Suivi",comparaison:"Comparaison PSG",analyses:"Analyses",rapports:"Rapports",admin:"Administration"};
-const $=s=>document.querySelector(s);let D=[],sk="nom",sd=1;
-try{D=JSON.parse(localStorage.getItem("cfcl")||"[]")}catch(e){D=[]}
-$("#nav").innerHTML=Object.entries(V).map(([k,v])=>`<a href="#${k}" data-v="${k}">${v}</a>`).join("");
-["CFCL","Limites administratives","Couverture forestière","Pertes forestières","Gains forestiers","Alertes"].forEach(l=>$("#layers").insertAdjacentHTML("beforeend",`<label style="display:flex;gap:6px;align-items:center"><input type="checkbox" style="width:auto"> ${l} <span class="badge">non chargée</span></label>`));
-const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"})[c]);
-function route(){const h=location.hash.slice(1)||"accueil",[v,id]=h.split("-");const k=document.getElementById("v-"+v)?v:"accueil";
-document.querySelectorAll(".view").forEach(e=>e.classList.toggle("on",e.id==="v-"+k));document.querySelectorAll("nav a").forEach(a=>a.classList.toggle("on",a.dataset.v===k));
-if(k==="fiche")fiche(id);render()}
-function kpis(){const na='<span class="na">Données non disponibles</span>',n=D.length,c=f=>n?D.filter(f).length:null,sup=n?D.reduce((a,r)=>a+(+r.superficie_ha||0),0):null;
-const L=[["Nombre total de CFCL/IFC",n||null],["CFCL attribuées",c(r=>/attribu|accord/i.test(r.statut_attribution))],["Initiatives en cours",c(r=>/cours|ifc/i.test(r.statut_attribution))],["Avec PSG approuvé",c(r=>/approuv/i.test(r.statut_psg))],["Statut PSG inconnu",c(r=>!r.statut_psg)],["Superficie totale (ha)",sup?sup.toLocaleString("fr-FR"):null],["Couverture forestière initiale",null],["Couverture forestière actuelle",null],["Pertes forestières",null],["Gains forestiers",null]];
-$("#kpis").innerHTML=L.map(([t,v])=>`<div class="card kpi"><span class="mut">${t}</span>${v==null?na:`<b>${v}</b>`}</div>`).join("")}
-function render(){kpis();const opt=(sel,key)=>{const cur=sel.value,vals=[...new Set(D.map(r=>r[key]).filter(Boolean))].sort();sel.innerHTML=sel.options[0].outerHTML+vals.map(v=>`<option>${esc(v)}</option>`).join("");sel.value=cur};
-opt($("#fp"),"province");opt($("#fs"),"statut_psg");const q=$("#q").value.toLowerCase(),p=$("#fp").value,s=$("#fs").value;
-const R=D.map((r,i)=>({...r,i})).filter(r=>(!q||String(r.nom).toLowerCase().includes(q))&&(!p||r.province===p)&&(!s||r.statut_psg===s)).sort((a,b)=>String(a[sk]??"").localeCompare(String(b[sk]??""),"fr",{numeric:true})*sd);
-$("#tb").innerHTML=R.map(r=>`<tr onclick="location.hash='fiche-${r.i}'">${["nom","province","territoire","superficie_ha","annee_attribution","statut_attribution","statut_psg"].map(k=>`<td>${esc(r[k])||"—"}</td>`).join("")}</tr>`).join("");
-$("#tbe").textContent=D.length?(R.length?"":"Aucun résultat pour ces filtres."):"Aucune CFCL chargée. Importez un fichier dans l’espace Administration."}
-function fiche(id){const r=D[id];$("#fiche").innerHTML=!r?'<div class="card empty">CFCL introuvable.</div>':`<div class="grid"><div class="card"><h2>${esc(r.nom)}</h2>${["province","territoire","superficie_ha","annee_attribution","statut_attribution","statut_psg"].map(k=>`<p><span class="mut">${k.replace("_"," ")} :</span> ${esc(r[k])||"Non renseigné"}</p>`).join("")}</div><div class="card"><h2>Couverture forestière</h2><p class="na" style="color:var(--warn)">Données non disponibles</p></div></div><p><a class="btn sec" href="#catalogue">← Retour au catalogue</a></p>`}
-function parse(t){const L=t.replace(/\r/g,"").split("\n").filter(Boolean),sep=L[0].includes(";")?";":",",H=L[0].split(sep).map(h=>h.trim().toLowerCase());return L.slice(1).map(l=>{const c=l.split(sep);return Object.fromEntries(H.map((h,i)=>[h,(c[i]||"").trim()]))})}
-function save(){try{localStorage.setItem("cfcl",JSON.stringify(D))}catch(e){}}
-$("#f").onchange=e=>{const file=e.target.files[0];if(!file)return;file.text().then(t=>{const rows=parse(t);if(!rows.length||!("nom" in rows[0])){$("#fm").textContent="Colonne « nom » absente : import annulé.";return}D=rows;save();$("#fm").textContent=rows.length+" lignes importées.";render()})};
-$("#clr").onclick=()=>{D=[];save();$("#fm").textContent="Données locales supprimées.";render()};
-["#q","#fp","#fs"].forEach(s=>$(s).oninput=render);
-document.querySelectorAll("th").forEach(th=>th.onclick=()=>{sd=sk===th.dataset.k?-sd:1;sk=th.dataset.k;render()});
-$("#exp").onclick=()=>{$("#expm").textContent=D.length?"Le téléchargement de fichiers sera activé dans une phase ultérieure.":"Aucune donnée à exporter."};
-addEventListener("hashchange",route);route();
+/* Générateur de données de démonstration (déterministe) */
+const Y0 = 2000, Y1 = 2025, NY = Y1 - Y0 + 1;
+const LCN = ['Forêt dense humide', 'Forêt dégradée ou secondaire', 'Savane et prairies', 'Cultures et jachères', 'Eaux et zones humides', 'Bâti et sol nu'];
+
+function rng(seed) {
+  let a = seed >>> 0;
+  return function () {
+    a |= 0; a = a + 0x6D2B79F5 | 0;
+    let t = Math.imul(a ^ a >>> 15, 1 | a);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+const logi = (v, s) => 1 / (1 + Math.exp(-(v - 0.5) / s));
+function mkNoise(r) {
+  const ws = [];
+  for (let k = 0; k < 5; k++) {
+    const f = 2.2 + k * 1.5 + r() * 1.2, a = r() * 6.283;
+    ws.push([f * Math.cos(a), f * Math.sin(a), r() * 6.283]);
+  }
+  return (x, y) => {
+    let s = 0;
+    for (const w of ws) s += Math.sin(w[0] * x + w[1] * y + w[2]);
+    return 0.5 + s / 8;
+  };
+}
+
+const DEMO = [
+  { id: 'DEMO-01', name: 'Exemple Inongo', prov: 'Mai-Ndombe', lon: 18.28, lat: -1.95, area: 38000, create: 2019, forest: .88, press: .62, eff: .65, seed: 11 },
+  { id: 'DEMO-02', name: 'Exemple Kiri', prov: 'Mai-Ndombe', lon: 19.0, lat: -2.8, area: 25000, create: 2020, forest: .8, press: .7, eff: .45, seed: 12 },
+  { id: 'DEMO-03', name: 'Exemple Basankusu', prov: 'Équateur', lon: 21.0, lat: 1.2, area: 45000, create: 2018, forest: .92, press: .5, eff: .7, seed: 13 },
+  { id: 'DEMO-04', name: 'Exemple Ingende', prov: 'Équateur', lon: 18.7, lat: 0.35, area: 30000, create: 2021, forest: .86, press: .72, eff: .3, seed: 14 },
+  { id: 'DEMO-05', name: 'Exemple Bafwasende', prov: 'Tshopo', lon: 27.2, lat: 1.1, area: 50000, create: 2019, forest: .93, press: .55, eff: .6, seed: 15 },
+  { id: 'DEMO-06', name: 'Exemple Isangi', prov: 'Tshopo', lon: 24.2, lat: 0.8, area: 42000, create: 2020, forest: .9, press: .66, eff: .5, seed: 16 },
+  { id: 'DEMO-07', name: 'Exemple Kananga', prov: 'Kasaï-Central', lon: 22.4, lat: -5.9, area: 20000, create: 2019, forest: .5, press: .85, eff: .2, seed: 17 },
+  { id: 'DEMO-08', name: 'Exemple Bandundu', prov: 'Kwilu', lon: 18.2, lat: -4.8, area: 18000, create: 2018, forest: .4, press: .8, eff: .25, seed: 18 },
+  { id: 'DEMO-09', name: 'Exemple Mbanza-Ngungu', prov: 'Kongo Central', lon: 14.8, lat: -5.3, area: 12000, create: 2021, forest: .45, press: .9, eff: .35, seed: 19 },
+  { id: 'DEMO-10', name: 'Exemple Kalemie', prov: 'Tanganyika', lon: 29.0, lat: -6.0, area: 35000, create: 2020, forest: .6, press: .8, eff: .4, seed: 20 },
+  { id: 'DEMO-11', name: 'Exemple Lubero', prov: 'Nord-Kivu', lon: 29.3, lat: 0.4, area: 15000, create: 2019, forest: .72, press: .95, eff: .12, seed: 21 },
+  { id: 'DEMO-12', name: 'Exemple Shabunda', prov: 'Sud-Kivu', lon: 27.3, lat: -2.7, area: 28000, create: 2022, forest: .84, press: .7, eff: .5, seed: 22 },
+  { id: 'DEMO-13', name: 'Exemple Kindu', prov: 'Maniema', lon: 25.9, lat: -3.0, area: 40000, create: 2021, forest: .87, press: .6, eff: .55, seed: 23 },
+  { id: 'DEMO-14', name: 'Exemple Boende', prov: 'Tshuapa', lon: 20.9, lat: -0.3, area: 33000, create: 2018, forest: .9, press: .58, eff: .6, seed: 24 },
+  { id: 'DEMO-15', name: 'Exemple Isiro', prov: 'Haut-Uélé', lon: 27.6, lat: 2.8, area: 22000, create: 2020, forest: .62, press: .78, eff: .3, seed: 25 }
+];
+
+function genCfcl(d) {
+  const r = rng(d.seed * 7919 + 13);
+  const nF = mkNoise(r), nT = mkNoise(r), nW = mkNoise(r), nL = mkNoise(r), nG = mkNoise(r);
+  const rKm = Math.sqrt(d.area / 100 / Math.PI / 1.025), rDeg = rKm / 111.2;
+  const ph = [r() * 6.283, r() * 6.283, r() * 6.283];
+  const R = th => rDeg * (1 + .18 * Math.sin(2 * th + ph[0]) + .12 * Math.sin(3 * th + ph[1]) + .06 * Math.sin(5 * th + ph[2]));
+  const buf = 5 / 111.2, ext = rDeg * 1.36 + buf + rDeg * .04, N = 52, s = 2 * ext / N;
+  const cx = d.lon, cy = -d.lat;
+  const ra = r() * Math.PI, sa = Math.sin(ra), ca = Math.cos(ra), rox = (r() - .5) * .7, roy = (r() - .5) * .7;
+  const vil = [-.85, .05, .8].map(t => [rox + ca * t + (r() - .5) * .1, roy + sa * t + (r() - .5) * .1]);
+  const cap = N * N;
+  const X = new Float64Array(cap), Y = new Float64Array(cap);
+  const cls = new Uint8Array(cap), ly = new Uint16Array(cap), lt = new Uint8Array(cap), gy = new Uint16Array(cap), can = new Uint8Array(cap), zone = new Uint8Array(cap);
+  const idx = new Int32Array(cap).fill(-1);
+  let n = 0;
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+    const xd = -ext + (i + .5) * s, yd = -ext + (j + .5) * s;
+    const dist = Math.hypot(xd, yd), th = Math.atan2(yd, xd), Rt = R(th);
+    let z;
+    if (dist < Rt) z = 0; else if (dist < Rt + buf) z = 1; else continue;
+    const xr = xd / rDeg, yr = yd / rDeg;
+    const droad = Math.abs((xr - rox) * sa - (yr - roy) * ca);
+    let dv = 9;
+    for (const v of vil) { const q = Math.hypot(xr - v[0], yr - v[1]); if (q < dv) dv = q; }
+    const uF = logi(nF(xr * .9, yr * .9), .11), uT = logi(nT(xr * 1.3, yr * 1.3), .11), uW = logi(nW(xr * .8, yr * .8), .11),
+      uL = logi(nL(xr * 1.7, yr * 1.7), .11), uG = logi(nG(xr * 1.2, yr * 1.2), .11);
+    let c;
+    if (dv < .1) c = 5;
+    else if (uW > .965) c = 4;
+    else if (uF < d.forest) c = (uT < .1 + .55 * Math.exp(-droad / .35) * d.press) ? 1 : 0;
+    else c = (droad < .25 || uT >= .6) ? 3 : 2;
+    let cn = c === 0 ? 70 + 30 * uL : c === 1 ? 35 + 30 * uL : uL * 8;
+    let y_ = 0, lto = 0, gyr = 0;
+    if (c <= 1) {
+      const press = (z ? d.press * 1.15 : d.press) * .68;
+      const I = press * Math.exp(-droad / .3) * (.55 + .9 * uL);
+      if (I > .26) {
+        const t = Math.min(1, Math.max(0, (1 - I / (press * 1.45)) / .72 + (r() - .5) * .25));
+        y_ = 2001 + Math.floor(t * 24.99);
+      } else if (r() < .005 * press) y_ = 2001 + Math.floor(Math.pow(r(), .7) * 24.99);
+      if (y_ && z === 0 && y_ > d.create && r() < d.eff) y_ = 0;
+      const u = r(); lto = u < .7 ? 3 : u < .85 ? 2 : 5;
+    } else if (c === 2 || c === 3) {
+      if (uG > .9 && r() < .5) gyr = 2005 + Math.floor(r() * 16);
+    }
+    idx[j * N + i] = n;
+    X[n] = cx - ext + i * s; Y[n] = cy - ext + j * s;
+    cls[n] = c; ly[n] = y_; lt[n] = lto; gy[n] = gyr; can[n] = Math.round(cn); zone[n] = z;
+    n++;
+  }
+  const ha = (s * 111.2) * (s * 111.2) * 100;
+  const lossIn = new Float64Array(NY), gainIn = new Float64Array(NY), ringLoss = new Float64Array(NY);
+  let forest2000 = 0, ringForest = 0, nIn = 0, nRing = 0;
+  for (let k = 0; k < n; k++) {
+    if (zone[k] === 0) {
+      nIn++;
+      if (cls[k] <= 1) forest2000 += ha;
+      if (ly[k]) lossIn[ly[k] - Y0] += ha;
+      if (gy[k]) gainIn[gy[k] - Y0] += ha;
+    } else {
+      nRing++;
+      if (cls[k] <= 1) ringForest += ha;
+      if (ly[k]) ringLoss[ly[k] - Y0] += ha;
+    }
+  }
+  const outline = [];
+  for (let a = 0; a < 72; a++) { const th = a / 72 * Math.PI * 2, rr = R(th); outline.push([d.lon + rr * Math.cos(th), d.lat - rr * Math.sin(th)]); }
+  return Object.assign({}, d, {
+    demo: true, rDeg, ext, N, s, cx, cy, n, X: X.subarray(0, n), Y: Y.subarray(0, n), cls, ly, lt, gy, can, zone, idx, outline,
+    st: { ha, nIn, nRing, forest2000, ringForest, loss: lossIn, gain: gainIn, ringLoss }
+  });
+}
+if (typeof module !== 'undefined') module.exports = { DEMO, genCfcl, Y0, Y1, NY };
+
+
+(function () {
+'use strict';
+const $ = s => document.querySelector(s);
+const nf0 = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 });
+const nf1 = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 1, minimumFractionDigits: 1 });
+const nf2 = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 2, minimumFractionDigits: 2 });
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const reduced = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+const fmtK = v => v >= 1000 ? nf1.format(v / 1000) + ' k' : nf0.format(v);
+
+/* ---------- Géographie simplifiée (illustrative) ---------- */
+const BASEGEO = {"country":[[[18.642,3.324],[18.593,3.71],[18.647,4.046],[18.62,4.17],[18.545,4.289],[18.542,4.328],[18.576,4.373],[18.654,4.357],[18.753,4.401],[18.828,4.56],[19.012,4.765],[19.083,4.909],[19.133,4.947],[19.196,4.95],[19.237,5.011],[19.373,5.088],[19.409,5.13],[19.569,5.155],[19.606,5.138],[19.72,5.136],[19.825,5.097],[19.891,5.002],[20.004,4.974],[20.172,4.878],[20.237,4.806],[20.339,4.772],[20.395,4.677],[20.456,4.622],[20.452,4.529],[20.58,4.415],[20.768,4.423],[20.872,4.453],[21.076,4.395],[21.114,4.341],[21.211,4.292],[21.288,4.333],[21.375,4.278],[21.538,4.245],[21.634,4.294],[21.737,4.293],[21.868,4.242],[22.001,4.245],[22.128,4.203],[22.207,4.15],[22.303,4.129],[22.423,4.135],[22.51,4.191],[22.546,4.237],[22.539,4.278],[22.569,4.332],[22.614,4.374],[22.589,4.422],[22.592,4.474],[22.689,4.492],[22.731,4.587],[22.724,4.629],[22.786,4.725],[22.854,4.711],[22.896,4.765],[22.883,4.801],[22.898,4.824],[22.977,4.834],[23.017,4.751],[23.099,4.712],[23.169,4.738],[23.265,4.635],[23.415,4.591],[23.448,4.659],[23.506,4.676],[23.588,4.734],[23.817,4.821],[23.948,4.818],[23.951,4.868],[23.978,4.854],[24.09,4.92],[24.153,4.903],[24.21,4.956],[24.246,4.954],[24.259,4.93],[24.297,5.003],[24.368,5.012],[24.399,5.036],[24.361,5.063],[24.396,5.122],[24.431,5.067],[24.437,5.101],[24.46,5.107],[24.514,5.087],[24.553,5.039],[24.601,5.026],[24.615,4.985],[24.671,4.957],[24.654,4.929],[24.731,4.918],[24.789,4.92],[24.819,4.944],[24.848,4.937],[24.958,4.991],[25.076,4.952],[25.129,5.019],[25.228,5.01],[25.308,5.032],[25.349,5.142],[25.308,5.185],[25.343,5.272],[25.376,5.293],[25.364,5.311],[25.482,5.357],[25.504,5.342],[25.541,5.354],[25.544,5.375],[25.581,5.375],[25.6,5.34],[25.623,5.341],[25.609,5.32],[25.691,5.3],[25.744,5.251],[25.792,5.263],[25.826,5.195],[25.872,5.217],[25.911,5.17],[25.913,5.19],[25.959,5.197],[25.972,5.228],[26.027,5.19],[26.095,5.211],[26.088,5.245],[26.112,5.238],[26.13,5.259],[26.157,5.232],[26.198,5.238],[26.226,5.183],[26.247,5.19],[26.272,5.159],[26.363,5.136],[26.391,5.149],[26.463,5.06],[26.503,5.047],[26.598,5.081],[26.63,5.067],[26.739,5.094],[26.808,5.039],[26.833,5.053],[26.867,5.038],[26.962,5.151],[27.074,5.203],[27.302,5.132],[27.343,5.101],[27.441,5.071],[27.436,5.013],[27.501,4.963],[27.515,4.922],[27.553,4.901],[27.641,4.891],[27.672,4.856],[27.686,4.798],[27.744,4.788],[27.767,4.735],[27.772,4.596],[27.849,4.553],[27.914,4.549],[27.929,4.57],[28.014,4.55],[28.011,4.48],[28.05,4.419],[28.102,4.442],[28.178,4.347],[28.303,4.352],[28.382,4.275],[28.425,4.291],[28.497,4.369],[28.557,4.374],[28.571,4.405],[28.639,4.432],[28.695,4.533],[28.755,4.554],[28.784,4.53],[28.79,4.489],[28.904,4.479],[28.986,4.496],[29.173,4.348],[29.221,4.341],[29.243,4.387],[29.304,4.387],[29.339,4.45],[29.39,4.494],[29.443,4.583],[29.458,4.67],[29.619,4.642],[29.715,4.58],[29.745,4.584],[29.797,4.556],[29.778,4.524],[29.788,4.369],[29.815,4.347],[29.883,4.344],[29.93,4.309],[29.924,4.246],[29.989,4.218],[30.043,4.133],[30.123,4.102],[30.189,3.956],[30.338,3.928],[30.457,3.868],[30.525,3.868],[30.563,3.695],[30.543,3.613],[30.592,3.604],[30.693,3.632],[30.747,3.675],[30.779,3.603],[30.838,3.563],[30.84,3.49],[30.896,3.52],[30.91,3.393],[30.804,3.246],[30.744,3.055],[30.844,2.933],[30.853,2.853],[30.829,2.786],[30.802,2.769],[30.735,2.593],[30.737,2.52],[30.711,2.445],[30.805,2.434],[30.82,2.376],[30.872,2.332],[30.901,2.346],[30.931,2.406],[30.968,2.405],[31.041,2.331],[31.036,2.307],[31.055,2.29],[31.113,2.282],[31.178,2.303],[31.19,2.222],[31.28,2.153],[31.271,2.103],[31.026,1.778],[30.682,1.5],[30.478,1.239],[30.432,1.207],[30.365,1.202],[30.324,1.156],[30.278,1.172],[30.239,1.136],[30.215,1.077],[30.221,1.017],[30.155,0.909],[30.038,0.879],[29.947,0.825],[29.927,0.775],[29.919,0.618],[29.94,0.498],[29.84,0.358],[29.797,0.165],[29.761,0.172],[29.703,0.073],[29.714,-0.007],[29.629,-0.442],[29.653,-0.566],[29.619,-0.599],[29.631,-0.622],[29.603,-0.723],[29.611,-0.864],[29.555,-0.929],[29.548,-1.003],[29.57,-1.078],[29.557,-1.182],[29.587,-1.311],[29.578,-1.388],[29.499,-1.431],[29.437,-1.506],[29.343,-1.517],[29.304,-1.588],[29.233,-1.659],[29.131,-1.843],[29.156,-2.109],[29.135,-2.198],[29.075,-2.264],[28.994,-2.278],[28.945,-2.354],[28.866,-2.392],[28.878,-2.49],[28.857,-2.518],[28.898,-2.576],[28.891,-2.653],[29.0,-2.704],[29.029,-2.745],[28.996,-2.758],[28.995,-2.814],[29.049,-2.827],[29.09,-2.926],[29.138,-2.95],[29.157,-3.005],[29.235,-3.047],[29.242,-3.111],[29.214,-3.166],[29.217,-3.233],[29.241,-3.266],[29.213,-3.292],[29.207,-3.335],[29.225,-3.589],[29.207,-3.782],[29.215,-3.9],[29.339,-4.093],[29.373,-4.208],[29.411,-4.502],[29.401,-4.587],[29.321,-4.836],[29.324,-4.92],[29.378,-5.088],[29.456,-5.23],[29.496,-5.392],[29.612,-5.704],[29.603,-5.782],[29.496,-5.939],[29.476,-6.002],[29.538,-6.312],[29.634,-6.447],[29.707,-6.619],[29.873,-6.754],[30.013,-6.825],[30.091,-6.89],[30.294,-7.149],[30.37,-7.31],[30.442,-7.596],[30.655,-7.927],[30.752,-8.194],[28.889,-8.483],[28.935,-8.591],[28.93,-8.68],[28.893,-8.766],[28.765,-8.934],[28.599,-9.096],[28.372,-9.235],[28.352,-9.272],[28.369,-9.309],[28.46,-9.335],[28.516,-9.378],[28.52,-9.446],[28.563,-9.485],[28.574,-9.539],[28.618,-9.543],[28.584,-9.564],[28.622,-9.638],[28.631,-9.716],[28.698,-9.792],[28.668,-9.822],[28.628,-9.929],[28.629,-10.103],[28.57,-10.22],[28.624,-10.276],[28.621,-10.373],[28.646,-10.438],[28.635,-10.519],[28.672,-10.564],[28.666,-10.609],[28.7,-10.643],[28.666,-10.697],[28.623,-10.717],[28.554,-10.835],[28.547,-10.914],[28.477,-11.078],[28.487,-11.153],[28.474,-11.226],[28.436,-11.289],[28.44,-11.348],[28.357,-11.447],[28.36,-11.534],[28.405,-11.605],[28.453,-11.781],[28.489,-11.809],[28.508,-11.873],[28.541,-11.872],[28.569,-11.914],[28.593,-11.9],[28.624,-11.948],[28.686,-11.984],[28.751,-11.992],[28.76,-12.035],[28.821,-12.076],[28.86,-12.142],[28.945,-12.206],[29.035,-12.379],[29.1,-12.374],[29.111,-12.393],[29.173,-12.368],[29.255,-12.366],[29.305,-12.405],[29.5,-12.453],[29.525,-12.429],[29.523,-12.393],[29.48,-12.381],[29.447,-12.335],[29.474,-12.243],[29.577,-12.188],[29.632,-12.216],[29.735,-12.165],[29.799,-12.154],[29.798,-13.424],[29.782,-13.456],[29.703,-13.458],[29.617,-13.421],[29.602,-13.374],[29.625,-13.364],[29.627,-13.326],[29.669,-13.281],[29.657,-13.26],[29.629,-13.261],[29.574,-13.225],[29.528,-13.234],[29.45,-13.3],[29.308,-13.354],[29.184,-13.437],[29.122,-13.384],[28.994,-13.396],[28.934,-13.31],[28.903,-13.162],[28.854,-13.137],[28.826,-13.093],[28.831,-13.052],[28.708,-12.89],[28.668,-12.849],[28.621,-12.839],[28.584,-12.889],[28.543,-12.886],[28.539,-12.834],[28.474,-12.736],[28.512,-12.694],[28.512,-12.668],[28.423,-12.521],[28.322,-12.441],[28.238,-12.437],[28.186,-12.402],[28.131,-12.429],[28.088,-12.378],[27.959,-12.368],[27.934,-12.303],[27.857,-12.262],[27.831,-12.26],[27.757,-12.304],[27.638,-12.294],[27.52,-12.18],[27.468,-12.002],[27.421,-11.922],[27.234,-11.809],[27.18,-11.57],[27.024,-11.596],[27.01,-11.61],[27.021,-11.698],[26.981,-11.749],[26.948,-11.909],[26.874,-11.964],[26.759,-11.969],[26.717,-12.013],[26.489,-11.961],[26.415,-11.912],[26.298,-11.941],[26.167,-11.902],[25.981,-11.903],[25.851,-11.794],[25.726,-11.801],[25.621,-11.729],[25.576,-11.727],[25.561,-11.753],[25.496,-11.777],[25.474,-11.756],[25.481,-11.715],[25.386,-11.65],[25.345,-11.642],[25.3,-11.535],[25.317,-11.473],[25.279,-11.396],[25.306,-11.333],[25.285,-11.307],[25.325,-11.284],[25.31,-11.195],[25.184,-11.247],[24.943,-11.269],[24.827,-11.318],[24.713,-11.326],[24.593,-11.4],[24.565,-11.445],[24.491,-11.462],[24.446,-11.464],[24.37,-11.41],[24.294,-11.399],[24.285,-11.381],[24.34,-11.358],[24.392,-11.279],[24.397,-11.217],[24.362,-11.165],[24.382,-11.121],[24.371,-11.1],[24.294,-11.05],[24.124,-11.043],[24.114,-10.919],[24.001,-10.873],[23.949,-10.882],[23.928,-10.945],[23.867,-11.016],[23.834,-11.028],[23.456,-10.961],[23.373,-10.975],[23.197,-11.072],[23.014,-11.102],[22.931,-11.097],[22.853,-11.053],[22.728,-11.097],[22.538,-11.037],[22.501,-11.042],[22.469,-11.122],[22.44,-11.147],[22.34,-11.18],[22.282,-11.237],[22.238,-11.25],[22.256,-11.167],[22.244,-11.078],[22.196,-10.992],[22.165,-10.852],[22.224,-10.797],[22.319,-10.761],[22.306,-10.551],[22.272,-10.482],[22.313,-10.369],[22.203,-10.131],[22.21,-10.098],[22.16,-9.931],[22.091,-9.877],[22.056,-9.875],[21.998,-9.809],[21.984,-9.749],[21.957,-9.762],[21.879,-9.657],[21.854,-9.618],[21.82,-9.448],[21.792,-9.406],[21.852,-9.234],[21.84,-9.092],[21.86,-8.846],[21.936,-8.583],[21.916,-8.577],[21.944,-8.456],[21.9,-8.349],[21.921,-8.329],[21.873,-8.264],[21.857,-8.157],[21.8,-8.041],[21.754,-7.997],[21.77,-7.807],[21.854,-7.586],[21.861,-7.47],[21.833,-7.391],[21.842,-7.37],[21.785,-7.283],[20.521,-7.286],[20.524,-7.143],[20.611,-6.916],[20.32,-6.919],[20.294,-7.002],[19.522,-7.002],[19.543,-7.052],[19.487,-7.154],[19.476,-7.316],[19.513,-7.479],[19.444,-7.575],[19.356,-7.574],[19.381,-7.704],[19.331,-7.899],[19.356,-8.002],[18.774,-8.002],[18.739,-7.932],[18.517,-7.932],[18.508,-7.998],[18.367,-8.017],[18.193,-7.997],[18.12,-8.022],[18.093,-8.056],[18.098,-8.109],[17.982,-8.105],[17.931,-8.062],[17.868,-8.044],[17.79,-8.082],[17.713,-8.068],[17.6,-8.099],[17.537,-8.076],[17.537,-8.015],[17.434,-7.916],[17.452,-7.884],[17.426,-7.875],[17.421,-7.844],[17.391,-7.839],[17.4,-7.823],[17.381,-7.823],[17.375,-7.792],[17.316,-7.754],[17.32,-7.714],[17.304,-7.692],[17.289,-7.699],[17.286,-7.625],[17.218,-7.586],[17.149,-7.473],[17.177,-7.428],[17.104,-7.416],[17.093,-7.352],[16.996,-7.298],[16.989,-7.255],[16.946,-7.205],[16.929,-7.061],[16.961,-7.069],[16.973,-7.015],[16.929,-6.969],[16.915,-6.864],[16.833,-6.828],[16.768,-6.708],[16.731,-6.57],[16.747,-6.522],[16.722,-6.492],[16.728,-6.466],[16.706,-6.465],[16.721,-6.428],[16.693,-6.398],[16.694,-6.36],[16.721,-6.342],[16.727,-6.189],[16.696,-6.141],[16.611,-6.09],[16.632,-6.065],[16.601,-6.051],[16.581,-5.955],[16.597,-5.925],[16.553,-5.902],[16.497,-5.883],[16.396,-5.894],[16.316,-5.855],[14.704,-5.881],[14.577,-5.905],[14.482,-5.886],[14.242,-5.89],[14.14,-5.864],[14.021,-5.873],[13.944,-5.842],[13.642,-5.866],[13.38,-5.856],[13.343,-5.891],[13.171,-5.85],[13.067,-5.863],[12.896,-5.815],[12.822,-5.83],[12.766,-5.865],[12.718,-5.931],[12.723,-5.979],[12.449,-6.052],[12.432,-6.034],[12.457,-6.014],[12.457,-5.982],[12.414,-5.979],[12.397,-6.006],[12.376,-5.959],[12.249,-5.829],[12.211,-5.763],[12.259,-5.737],[12.509,-5.726],[12.531,-5.163],[12.524,-5.129],[12.445,-5.094],[12.444,-5.055],[12.55,-5.024],[12.588,-5.0],[12.607,-4.942],[12.679,-4.924],[12.697,-4.876],[12.766,-4.825],[12.803,-4.74],[13.065,-4.664],[13.088,-4.58],[13.112,-4.577],[13.182,-4.686],[13.359,-4.795],[13.393,-4.885],[13.494,-4.8],[13.482,-4.775],[13.526,-4.754],[13.571,-4.786],[13.591,-4.779],[13.613,-4.739],[13.675,-4.732],[13.682,-4.695],[13.712,-4.686],[13.699,-4.643],[13.722,-4.561],[13.715,-4.453],[13.81,-4.427],[13.867,-4.489],[13.945,-4.498],[14.021,-4.415],[14.185,-4.377],[14.28,-4.313],[14.387,-4.277],[14.393,-4.353],[14.47,-4.429],[14.425,-4.502],[14.351,-4.559],[14.366,-4.627],[14.411,-4.701],[14.401,-4.886],[14.52,-4.841],[14.623,-4.899],[14.673,-4.9],[14.831,-4.815],[14.931,-4.647],[15.023,-4.547],[15.098,-4.5],[15.204,-4.339],[15.459,-4.214],[15.534,-4.058],[15.711,-3.992],[15.844,-3.966],[15.912,-3.917],[15.991,-3.739],[16.116,-3.544],[16.226,-3.313],[16.193,-3.238],[16.177,-2.882],[16.226,-2.635],[16.175,-2.303],[16.195,-2.182],[16.231,-2.129],[16.514,-1.887],[16.604,-1.754],[16.636,-1.621],[16.833,-1.269],[17.023,-1.097],[17.308,-1.015],[17.411,-0.918],[17.75,-0.523],[17.716,-0.196],[17.757,-0.009],[17.854,0.241],[17.945,0.377],[17.95,0.491],[17.893,0.608],[17.908,0.74],[17.867,1.017],[17.956,1.172],[18.012,1.422],[18.071,1.551],[18.072,2.16],[18.111,2.265],[18.199,2.389],[18.233,2.503],[18.314,2.576],[18.393,2.714],[18.528,3.065],[18.613,3.128],[18.642,3.324]],[[12.828,-5.872],[12.995,-5.868],[12.807,-5.954],[12.761,-5.958],[12.745,-5.94],[12.828,-5.872]]],"prov":[{"n":"Équateur","c":[20.31,1.32],"r":[[[17.308,-1.015],[17.75,-0.523],[17.716,-0.196],[17.757,-0.009],[17.854,0.241],[17.945,0.377],[17.95,0.491],[17.893,0.608],[17.908,0.74],[17.867,1.017],[17.956,1.172],[18.012,1.422],[18.071,1.551],[18.072,2.16],[18.111,2.265],[18.199,2.389],[18.233,2.503],[18.314,2.576],[18.393,2.714],[18.528,3.065],[18.613,3.128],[18.631,3.179],[18.635,3.449],[18.593,3.71],[18.647,4.046],[18.62,4.17],[18.545,4.289],[18.542,4.328],[18.576,4.373],[18.654,4.357],[18.753,4.401],[18.828,4.56],[19.012,4.765],[19.069,4.891],[19.116,4.94],[19.196,4.95],[19.237,5.011],[19.373,5.088],[19.409,5.13],[19.569,5.155],[19.729,5.134],[19.839,5.088],[19.891,5.002],[20.004,4.974],[20.172,4.878],[20.237,4.806],[20.339,4.772],[20.395,4.677],[20.456,4.622],[20.452,4.529],[20.58,4.415],[20.768,4.423],[20.872,4.453],[21.076,4.395],[21.114,4.341],[21.211,4.292],[21.288,4.333],[21.375,4.278],[21.538,4.245],[21.651,4.296],[21.737,4.293],[21.892,4.237],[22.001,4.245],[22.128,4.203],[22.207,4.15],[22.303,4.129],[22.452,4.147],[22.547,4.109],[22.686,4.0],[22.755,3.983],[22.779,3.902],[22.84,3.866],[22.909,3.854],[22.986,3.889],[23.039,3.861],[23.149,3.902],[23.351,3.814],[23.408,3.838],[23.51,3.821],[23.485,3.738],[23.37,3.617],[23.345,3.611],[23.171,3.675],[23.038,3.55],[22.929,3.544],[22.679,3.453],[22.642,3.416],[22.628,3.365],[22.656,3.32],[22.786,3.268],[22.798,3.205],[22.78,3.063],[22.812,2.999],[22.856,3.005],[22.997,3.159],[23.038,3.172],[23.071,3.155],[23.075,3.077],[22.986,2.857],[22.996,2.749],[22.964,2.67],[23.039,2.558],[23.127,2.504],[23.31,2.535],[23.36,2.522],[23.422,2.454],[23.625,2.33],[23.647,2.195],[23.616,2.184],[23.51,2.223],[23.343,2.249],[23.091,2.096],[22.977,2.184],[22.969,2.157],[22.937,2.149],[22.926,2.104],[22.889,2.098],[22.861,2.048],[22.759,2.011],[22.704,2.033],[22.658,2.092],[22.585,2.116],[22.58,2.033],[22.511,1.897],[22.472,1.694],[22.313,1.558],[22.29,1.506],[22.366,1.504],[22.488,1.464],[22.63,1.347],[22.812,1.0],[22.817,0.897],[22.858,0.794],[22.853,0.697],[22.918,0.601],[22.973,0.414],[23.407,-0.215],[23.395,-0.26],[23.335,-0.278],[23.293,-0.314],[23.13,-0.282],[22.979,-0.403],[23.193,-0.423],[23.267,-0.49],[23.445,-0.438],[23.48,-0.464],[23.621,-0.647],[23.495,-0.694],[23.372,-0.787],[23.383,-0.837],[23.569,-0.999],[23.719,-1.08],[23.778,-1.177],[23.836,-1.204],[23.984,-1.325],[24.117,-1.386],[24.293,-1.39],[24.371,-1.53],[24.422,-1.787],[24.083,-1.746],[23.828,-1.769],[23.786,-1.807],[23.774,-1.896],[23.701,-1.951],[23.689,-2.015],[23.543,-2.006],[23.224,-2.078],[23.097,-1.94],[23.013,-1.932],[22.938,-1.959],[22.902,-1.907],[22.82,-1.859],[22.764,-1.853],[22.683,-1.808],[22.624,-1.809],[22.509,-1.956],[22.328,-1.95],[22.169,-1.921],[22.292,-2.403],[22.288,-2.436],[22.254,-2.467],[22.219,-2.468],[22.192,-2.44],[22.183,-2.307],[22.138,-2.282],[22.046,-2.372],[21.97,-2.412],[21.915,-2.479],[21.83,-2.523],[21.48,-2.339],[21.454,-2.457],[21.417,-2.48],[21.257,-2.512],[21.007,-2.489],[20.987,-2.371],[20.691,-2.023],[20.66,-2.018],[20.632,-2.043],[20.547,-2.034],[20.426,-2.084],[20.282,-2.035],[20.186,-1.948],[19.92,-1.934],[19.889,-1.902],[19.816,-1.724],[19.728,-1.667],[19.696,-1.678],[19.605,-1.795],[19.518,-1.783],[19.474,-1.595],[19.368,-1.435],[19.294,-1.273],[19.214,-1.188],[19.086,-0.998],[19.048,-0.808],[18.991,-0.743],[18.935,-0.834],[18.82,-0.897],[18.797,-0.93],[18.799,-1.022],[18.876,-1.131],[18.809,-1.228],[18.522,-1.266],[18.442,-1.235],[18.35,-1.156],[18.15,-1.134],[18.072,-1.257],[17.931,-1.374],[17.521,-1.526],[17.184,-1.725],[17.077,-1.808],[16.821,-1.793],[16.816,-1.833],[16.895,-1.89],[16.899,-1.996],[16.627,-1.996],[16.525,-1.859],[16.604,-1.754],[16.636,-1.621],[16.833,-1.269],[17.023,-1.097],[17.308,-1.015]]]},{"n":"Bandundu","c":[18.3,-4.43],"r":[[[16.193,-3.238],[16.178,-2.868],[16.226,-2.635],[16.175,-2.303],[16.187,-2.205],[16.231,-2.129],[16.514,-1.887],[16.525,-1.859],[16.627,-1.996],[16.899,-1.996],[16.895,-1.89],[16.816,-1.833],[16.821,-1.793],[17.077,-1.808],[17.184,-1.725],[17.521,-1.526],[17.931,-1.374],[18.072,-1.257],[18.15,-1.134],[18.35,-1.156],[18.442,-1.235],[18.522,-1.266],[18.809,-1.228],[18.876,-1.131],[18.799,-1.022],[18.797,-0.93],[18.82,-0.897],[18.935,-0.834],[18.991,-0.743],[19.048,-0.808],[19.086,-0.998],[19.214,-1.188],[19.294,-1.273],[19.368,-1.435],[19.474,-1.595],[19.518,-1.783],[19.605,-1.795],[19.696,-1.678],[19.728,-1.667],[19.816,-1.724],[19.889,-1.902],[19.92,-1.934],[20.186,-1.948],[20.282,-2.035],[20.426,-2.084],[20.534,-2.037],[20.632,-2.043],[20.673,-2.016],[20.987,-2.371],[21.007,-2.489],[20.964,-2.578],[20.952,-2.687],[20.841,-2.828],[20.655,-3.327],[20.642,-3.508],[20.671,-4.131],[20.599,-4.208],[20.461,-4.253],[20.442,-4.28],[20.394,-4.278],[20.342,-4.389],[20.266,-4.391],[20.222,-4.333],[20.185,-4.329],[20.134,-4.28],[20.045,-4.275],[20.036,-4.289],[20.043,-4.354],[20.119,-4.498],[20.065,-4.592],[20.055,-4.766],[20.082,-4.81],[20.111,-4.939],[20.146,-4.987],[20.144,-5.038],[20.191,-5.155],[20.195,-5.268],[20.148,-5.363],[20.15,-5.552],[20.177,-5.614],[20.178,-5.681],[20.11,-5.838],[20.053,-5.865],[20.0,-5.962],[19.841,-6.032],[19.699,-6.151],[19.69,-6.19],[19.729,-6.549],[19.806,-6.685],[19.933,-6.846],[19.963,-7.002],[19.522,-7.002],[19.543,-7.052],[19.487,-7.154],[19.476,-7.316],[19.513,-7.479],[19.444,-7.575],[19.356,-7.574],[19.381,-7.704],[19.331,-7.899],[19.356,-8.002],[18.774,-8.002],[18.739,-7.932],[18.517,-7.932],[18.508,-7.998],[18.367,-8.017],[18.193,-7.997],[18.12,-8.022],[18.093,-8.056],[18.098,-8.109],[17.982,-8.105],[17.931,-8.062],[17.868,-8.044],[17.777,-8.083],[17.713,-8.068],[17.628,-8.098],[17.544,-8.085],[17.528,-8.061],[17.537,-8.015],[17.434,-7.916],[17.452,-7.884],[17.426,-7.875],[17.421,-7.844],[17.391,-7.839],[17.4,-7.823],[17.381,-7.823],[17.375,-7.792],[17.316,-7.754],[17.32,-7.714],[17.304,-7.692],[17.289,-7.699],[17.286,-7.625],[17.218,-7.586],[17.149,-7.473],[17.177,-7.428],[17.104,-7.416],[17.093,-7.352],[16.996,-7.298],[16.989,-7.255],[16.946,-7.205],[16.929,-7.061],[16.961,-7.069],[16.973,-7.015],[16.929,-6.969],[16.927,-6.889],[16.891,-6.847],[16.833,-6.828],[16.76,-6.692],[16.731,-6.57],[16.747,-6.522],[16.722,-6.492],[16.728,-6.466],[16.706,-6.465],[16.719,-6.415],[16.693,-6.398],[16.697,-6.35],[16.721,-6.342],[16.727,-6.189],[16.696,-6.141],[16.611,-6.09],[16.632,-6.065],[16.601,-6.051],[16.581,-5.955],[16.597,-5.925],[16.497,-5.883],[16.396,-5.894],[16.316,-5.855],[16.101,-5.858],[16.184,-5.783],[16.227,-5.678],[16.221,-5.436],[16.258,-5.221],[16.25,-5.102],[16.279,-5.0],[16.261,-4.794],[16.431,-4.521],[16.49,-4.506],[16.548,-4.349],[16.54,-4.278],[16.39,-4.1],[16.2,-3.994],[16.073,-3.977],[15.988,-3.987],[15.888,-3.941],[16.221,-3.332],[16.227,-3.29],[16.193,-3.238]]]},{"n":"Kinshasa City","c":[15.85,-4.48],"r":[[[15.151,-4.425],[15.204,-4.339],[15.459,-4.214],[15.549,-4.046],[15.888,-3.941],[15.988,-3.987],[16.073,-3.977],[16.2,-3.994],[16.39,-4.1],[16.54,-4.278],[16.548,-4.349],[16.49,-4.506],[16.431,-4.521],[16.265,-4.783],[16.279,-5.0],[16.034,-4.987],[15.895,-4.917],[15.879,-5.002],[15.833,-5.032],[15.702,-4.995],[15.623,-4.916],[15.628,-4.89],[15.718,-4.854],[15.752,-4.712],[15.668,-4.622],[15.683,-4.562],[15.445,-4.534],[15.407,-4.569],[15.4,-4.639],[15.347,-4.658],[15.276,-4.601],[15.151,-4.425]]]},{"n":"Bas-Congo","c":[14.39,-5.19],"r":[[[15.076,-4.52],[15.151,-4.425],[15.276,-4.601],[15.359,-4.66],[15.4,-4.639],[15.407,-4.569],[15.445,-4.534],[15.683,-4.562],[15.668,-4.622],[15.752,-4.712],[15.718,-4.854],[15.628,-4.89],[15.623,-4.916],[15.733,-5.012],[15.808,-5.032],[15.859,-5.024],[15.879,-5.002],[15.895,-4.917],[16.034,-4.987],[16.279,-5.0],[16.25,-5.102],[16.258,-5.221],[16.221,-5.436],[16.222,-5.7],[16.184,-5.783],[16.101,-5.858],[14.704,-5.881],[14.577,-5.905],[14.482,-5.886],[14.242,-5.89],[14.14,-5.864],[14.021,-5.873],[13.944,-5.842],[13.642,-5.866],[13.38,-5.856],[13.343,-5.891],[13.171,-5.85],[13.067,-5.863],[12.896,-5.815],[12.822,-5.83],[12.766,-5.865],[12.718,-5.931],[12.723,-5.979],[12.449,-6.052],[12.432,-6.034],[12.457,-6.014],[12.457,-5.982],[12.414,-5.979],[12.397,-6.006],[12.376,-5.959],[12.267,-5.851],[12.211,-5.763],[12.259,-5.737],[12.344,-5.725],[12.509,-5.726],[12.531,-5.163],[12.524,-5.129],[12.445,-5.094],[12.444,-5.055],[12.55,-5.024],[12.588,-5.0],[12.607,-4.942],[12.679,-4.924],[12.697,-4.876],[12.766,-4.825],[12.803,-4.74],[13.065,-4.664],[13.088,-4.58],[13.112,-4.577],[13.182,-4.686],[13.359,-4.795],[13.393,-4.885],[13.494,-4.8],[13.482,-4.775],[13.526,-4.754],[13.571,-4.786],[13.591,-4.779],[13.613,-4.739],[13.675,-4.732],[13.682,-4.695],[13.712,-4.686],[13.699,-4.643],[13.722,-4.561],[13.715,-4.453],[13.81,-4.427],[13.867,-4.489],[13.945,-4.498],[14.021,-4.415],[14.185,-4.377],[14.28,-4.313],[14.387,-4.277],[14.393,-4.353],[14.47,-4.429],[14.425,-4.502],[14.351,-4.559],[14.366,-4.627],[14.411,-4.701],[14.401,-4.886],[14.52,-4.841],[14.634,-4.904],[14.702,-4.89],[14.831,-4.815],[14.931,-4.647],[15.023,-4.547],[15.076,-4.52]],[[12.828,-5.872],[12.995,-5.868],[12.807,-5.954],[12.761,-5.958],[12.745,-5.94],[12.828,-5.872]]]},{"n":"Orientale","c":[26.64,1.64],"r":[[[27.441,5.071],[27.436,5.013],[27.501,4.963],[27.515,4.922],[27.553,4.901],[27.641,4.891],[27.672,4.856],[27.686,4.798],[27.753,4.778],[27.772,4.596],[27.849,4.553],[27.914,4.549],[27.929,4.57],[28.014,4.55],[28.011,4.48],[28.05,4.419],[28.102,4.442],[28.178,4.347],[28.303,4.352],[28.382,4.275],[28.425,4.291],[28.497,4.369],[28.557,4.374],[28.571,4.405],[28.639,4.432],[28.695,4.533],[28.755,4.554],[28.784,4.53],[28.79,4.489],[28.815,4.478],[28.986,4.496],[29.196,4.337],[29.221,4.341],[29.243,4.387],[29.304,4.387],[29.339,4.45],[29.39,4.494],[29.443,4.583],[29.458,4.67],[29.619,4.642],[29.715,4.58],[29.745,4.584],[29.797,4.556],[29.778,4.524],[29.788,4.369],[29.815,4.347],[29.883,4.344],[29.93,4.309],[29.924,4.246],[29.989,4.218],[30.043,4.133],[30.123,4.102],[30.189,3.956],[30.338,3.928],[30.457,3.868],[30.525,3.868],[30.563,3.695],[30.543,3.613],[30.592,3.604],[30.693,3.632],[30.747,3.675],[30.779,3.603],[30.838,3.563],[30.84,3.49],[30.896,3.52],[30.91,3.393],[30.804,3.246],[30.744,3.055],[30.844,2.933],[30.853,2.853],[30.829,2.786],[30.802,2.769],[30.735,2.593],[30.737,2.52],[30.711,2.445],[30.805,2.434],[30.82,2.376],[30.872,2.332],[30.901,2.346],[30.931,2.406],[30.968,2.405],[31.041,2.331],[31.036,2.307],[31.055,2.29],[31.113,2.282],[31.178,2.303],[31.19,2.222],[31.28,2.153],[31.271,2.103],[31.026,1.778],[30.682,1.5],[30.478,1.239],[30.432,1.207],[30.365,1.202],[30.324,1.156],[30.278,1.172],[30.239,1.136],[30.215,1.077],[30.214,0.999],[30.145,0.903],[29.982,0.849],[29.906,0.888],[29.849,0.961],[29.719,0.881],[29.598,0.88],[29.552,0.819],[29.415,0.858],[29.379,0.818],[29.362,0.756],[29.397,0.716],[29.47,0.69],[29.478,0.667],[29.401,0.618],[29.308,0.658],[29.249,0.65],[29.169,0.687],[29.014,0.614],[28.817,0.631],[28.558,0.587],[28.482,0.629],[28.39,0.726],[28.335,0.74],[28.063,0.7],[27.973,0.667],[27.894,0.598],[27.749,0.576],[27.753,0.539],[27.842,0.492],[27.915,0.492],[28.019,0.462],[28.044,0.426],[28.063,0.273],[28.121,0.22],[28.141,0.153],[28.105,0.105],[28.09,0.019],[28.122,-0.161],[28.106,-0.229],[27.956,-0.325],[27.872,-0.452],[27.73,-0.567],[27.595,-0.52],[27.516,-0.52],[27.48,-0.48],[27.38,-0.502],[27.293,-0.446],[27.166,-0.426],[27.076,-0.358],[27.056,-0.305],[27.0,-0.263],[26.953,-0.258],[26.847,-0.201],[26.829,-0.256],[26.788,-0.252],[26.698,-0.304],[26.642,-0.309],[26.565,-0.363],[26.467,-0.371],[26.421,-0.3],[26.333,-0.245],[26.31,-0.192],[26.157,-0.09],[26.112,-0.153],[26.116,-0.19],[26.366,-0.391],[26.403,-0.462],[26.268,-0.61],[26.288,-0.877],[26.157,-0.966],[26.139,-1.081],[26.159,-1.125],[26.138,-1.218],[26.123,-1.255],[26.071,-1.286],[26.07,-1.361],[26.028,-1.399],[26.035,-1.435],[26.017,-1.475],[25.992,-1.491],[25.936,-1.483],[25.86,-1.392],[25.863,-1.628],[25.842,-1.799],[25.809,-1.856],[25.693,-1.875],[25.602,-1.847],[25.541,-1.862],[25.321,-2.084],[25.233,-2.109],[25.063,-2.083],[25.071,-1.991],[25.004,-1.936],[24.836,-1.956],[24.451,-1.939],[24.39,-1.593],[24.305,-1.402],[24.268,-1.382],[24.093,-1.381],[23.984,-1.325],[23.836,-1.204],[23.778,-1.177],[23.719,-1.08],[23.569,-0.999],[23.367,-0.814],[23.372,-0.787],[23.495,-0.694],[23.621,-0.647],[23.48,-0.464],[23.445,-0.438],[23.267,-0.49],[23.193,-0.423],[22.979,-0.403],[23.13,-0.282],[23.293,-0.314],[23.335,-0.278],[23.395,-0.26],[23.407,-0.215],[22.973,0.414],[22.918,0.601],[22.853,0.697],[22.858,0.794],[22.817,0.897],[22.812,1.0],[22.63,1.347],[22.488,1.464],[22.366,1.504],[22.29,1.506],[22.313,1.558],[22.472,1.694],[22.511,1.897],[22.58,2.033],[22.585,2.116],[22.658,2.092],[22.704,2.033],[22.759,2.011],[22.861,2.048],[22.889,2.098],[22.926,2.104],[22.937,2.149],[22.969,2.157],[22.977,2.184],[23.091,2.096],[23.343,2.249],[23.51,2.223],[23.616,2.184],[23.647,2.195],[23.625,2.33],[23.422,2.454],[23.36,2.522],[23.31,2.535],[23.127,2.504],[23.039,2.558],[22.964,2.67],[22.996,2.749],[22.986,2.857],[23.075,3.077],[23.071,3.155],[23.038,3.172],[22.997,3.159],[22.856,3.005],[22.812,2.999],[22.78,3.063],[22.798,3.205],[22.786,3.268],[22.656,3.32],[22.628,3.365],[22.642,3.416],[22.679,3.453],[22.929,3.544],[23.038,3.55],[23.171,3.675],[23.345,3.611],[23.37,3.617],[23.485,3.738],[23.51,3.821],[23.408,3.838],[23.351,3.814],[23.149,3.902],[23.039,3.861],[22.986,3.889],[22.909,3.854],[22.84,3.866],[22.779,3.902],[22.755,3.983],[22.691,3.997],[22.563,4.1],[22.452,4.147],[22.54,4.227],[22.539,4.278],[22.609,4.363],[22.592,4.474],[22.689,4.492],[22.731,4.587],[22.724,4.629],[22.786,4.725],[22.854,4.711],[22.896,4.765],[22.883,4.801],[22.898,4.824],[22.977,4.834],[23.017,4.751],[23.099,4.712],[23.169,4.738],[23.265,4.635],[23.415,4.591],[23.448,4.659],[23.506,4.676],[23.588,4.734],[23.817,4.821],[23.948,4.818],[23.951,4.868],[23.978,4.854],[24.09,4.92],[24.153,4.903],[24.21,4.956],[24.246,4.954],[24.259,4.93],[24.297,5.003],[24.368,5.012],[24.399,5.036],[24.361,5.063],[24.396,5.122],[24.431,5.067],[24.437,5.101],[24.46,5.107],[24.514,5.087],[24.553,5.039],[24.601,5.026],[24.615,4.985],[24.671,4.957],[24.654,4.929],[24.731,4.918],[24.789,4.92],[24.819,4.944],[24.848,4.937],[24.958,4.991],[25.076,4.952],[25.129,5.019],[25.228,5.01],[25.308,5.032],[25.349,5.142],[25.308,5.185],[25.343,5.272],[25.376,5.293],[25.364,5.311],[25.482,5.357],[25.504,5.342],[25.541,5.354],[25.544,5.375],[25.581,5.375],[25.6,5.34],[25.623,5.341],[25.609,5.32],[25.691,5.3],[25.744,5.251],[25.792,5.263],[25.826,5.195],[25.872,5.217],[25.911,5.17],[25.913,5.19],[25.959,5.197],[25.972,5.228],[26.027,5.19],[26.095,5.211],[26.088,5.245],[26.112,5.238],[26.13,5.259],[26.157,5.232],[26.198,5.238],[26.226,5.183],[26.247,5.19],[26.272,5.159],[26.363,5.136],[26.391,5.149],[26.463,5.06],[26.503,5.047],[26.598,5.081],[26.63,5.067],[26.739,5.094],[26.808,5.039],[26.833,5.053],[26.867,5.038],[26.962,5.151],[27.074,5.203],[27.441,5.071]]]},{"n":"Sud-Kivu","c":[28.15,-3.33],"r":[[[29.404,-4.45],[29.401,-4.587],[29.321,-4.836],[29.343,-5.0],[28.825,-5.0],[28.742,-4.907],[28.655,-4.686],[28.491,-4.382],[28.353,-4.277],[28.295,-4.207],[28.177,-4.135],[28.124,-4.157],[28.096,-4.201],[28.031,-4.178],[28.034,-4.129],[27.99,-4.134],[27.871,-4.092],[27.735,-3.991],[27.663,-3.973],[27.492,-3.974],[27.202,-3.88],[27.159,-3.851],[27.089,-3.728],[27.128,-3.49],[27.115,-3.399],[27.087,-3.347],[27.132,-3.282],[27.12,-3.166],[27.096,-3.148],[27.11,-3.108],[27.07,-3.054],[27.045,-2.939],[26.926,-2.818],[26.823,-2.465],[26.831,-2.296],[26.864,-2.133],[27.028,-2.163],[27.068,-2.205],[27.176,-2.243],[27.347,-2.157],[27.379,-2.121],[27.399,-2.047],[27.434,-2.018],[27.76,-2.001],[27.857,-1.963],[27.96,-2.047],[28.064,-2.062],[28.32,-1.981],[28.341,-1.85],[28.372,-1.814],[28.424,-1.831],[28.456,-1.91],[28.535,-1.931],[28.579,-1.919],[28.652,-1.793],[28.769,-1.778],[28.866,-1.669],[28.888,-1.67],[28.913,-1.722],[28.942,-1.734],[29.187,-1.74],[29.126,-1.879],[29.156,-2.109],[29.135,-2.198],[29.075,-2.264],[28.994,-2.278],[28.945,-2.354],[28.866,-2.392],[28.878,-2.49],[28.857,-2.518],[28.898,-2.576],[28.891,-2.653],[29.0,-2.704],[29.029,-2.745],[28.996,-2.758],[28.995,-2.814],[29.049,-2.827],[29.09,-2.926],[29.138,-2.95],[29.157,-3.005],[29.235,-3.047],[29.242,-3.111],[29.214,-3.166],[29.217,-3.233],[29.241,-3.266],[29.213,-3.292],[29.207,-3.335],[29.225,-3.589],[29.207,-3.782],[29.215,-3.9],[29.339,-4.093],[29.373,-4.208],[29.404,-4.45]]]},{"n":"Katanga","c":[25.12,-9.22],"r":[[[29.343,-5.0],[29.456,-5.23],[29.496,-5.392],[29.612,-5.704],[29.603,-5.782],[29.496,-5.939],[29.476,-6.002],[29.538,-6.312],[29.634,-6.447],[29.707,-6.619],[29.873,-6.754],[30.013,-6.825],[30.091,-6.89],[30.294,-7.149],[30.37,-7.31],[30.442,-7.596],[30.655,-7.927],[30.752,-8.194],[28.889,-8.483],[28.935,-8.591],[28.93,-8.68],[28.893,-8.766],[28.765,-8.934],[28.599,-9.096],[28.372,-9.235],[28.352,-9.272],[28.369,-9.309],[28.46,-9.335],[28.516,-9.378],[28.52,-9.446],[28.563,-9.485],[28.574,-9.539],[28.618,-9.543],[28.584,-9.564],[28.622,-9.638],[28.631,-9.716],[28.698,-9.792],[28.668,-9.822],[28.628,-9.929],[28.629,-10.103],[28.57,-10.22],[28.624,-10.276],[28.621,-10.373],[28.646,-10.438],[28.635,-10.519],[28.672,-10.564],[28.666,-10.609],[28.7,-10.643],[28.666,-10.697],[28.623,-10.717],[28.554,-10.835],[28.547,-10.914],[28.477,-11.078],[28.487,-11.153],[28.474,-11.226],[28.436,-11.289],[28.44,-11.348],[28.357,-11.447],[28.356,-11.518],[28.405,-11.605],[28.453,-11.781],[28.489,-11.809],[28.508,-11.873],[28.541,-11.872],[28.569,-11.914],[28.593,-11.9],[28.624,-11.948],[28.686,-11.984],[28.751,-11.992],[28.76,-12.035],[28.821,-12.076],[28.86,-12.142],[28.945,-12.206],[29.035,-12.379],[29.1,-12.374],[29.111,-12.393],[29.173,-12.368],[29.255,-12.366],[29.305,-12.405],[29.5,-12.453],[29.525,-12.429],[29.523,-12.393],[29.48,-12.381],[29.447,-12.335],[29.474,-12.243],[29.577,-12.188],[29.632,-12.216],[29.735,-12.165],[29.799,-12.154],[29.798,-13.424],[29.782,-13.456],[29.703,-13.458],[29.617,-13.421],[29.602,-13.374],[29.625,-13.364],[29.627,-13.326],[29.669,-13.281],[29.657,-13.26],[29.629,-13.261],[29.574,-13.225],[29.528,-13.234],[29.45,-13.3],[29.308,-13.354],[29.184,-13.437],[29.122,-13.384],[28.994,-13.396],[28.934,-13.31],[28.903,-13.162],[28.854,-13.137],[28.826,-13.093],[28.831,-13.052],[28.708,-12.89],[28.668,-12.849],[28.621,-12.839],[28.584,-12.889],[28.543,-12.886],[28.539,-12.834],[28.474,-12.736],[28.512,-12.694],[28.512,-12.668],[28.423,-12.521],[28.322,-12.441],[28.238,-12.437],[28.186,-12.402],[28.131,-12.429],[28.088,-12.378],[27.959,-12.368],[27.934,-12.303],[27.857,-12.262],[27.831,-12.26],[27.757,-12.304],[27.638,-12.294],[27.52,-12.18],[27.468,-12.002],[27.421,-11.922],[27.234,-11.809],[27.18,-11.57],[27.024,-11.596],[27.01,-11.61],[27.021,-11.698],[26.981,-11.749],[26.948,-11.909],[26.874,-11.964],[26.759,-11.969],[26.717,-12.013],[26.489,-11.961],[26.415,-11.912],[26.298,-11.941],[26.167,-11.902],[25.981,-11.903],[25.851,-11.794],[25.726,-11.801],[25.621,-11.729],[25.576,-11.727],[25.561,-11.753],[25.496,-11.777],[25.474,-11.756],[25.481,-11.715],[25.386,-11.65],[25.345,-11.642],[25.3,-11.535],[25.317,-11.473],[25.279,-11.396],[25.306,-11.333],[25.285,-11.307],[25.325,-11.284],[25.31,-11.195],[25.184,-11.247],[24.943,-11.269],[24.827,-11.318],[24.713,-11.326],[24.593,-11.4],[24.565,-11.445],[24.491,-11.462],[24.446,-11.464],[24.37,-11.41],[24.294,-11.399],[24.285,-11.381],[24.34,-11.358],[24.392,-11.279],[24.397,-11.217],[24.362,-11.165],[24.382,-11.121],[24.371,-11.1],[24.294,-11.05],[24.124,-11.043],[24.114,-10.919],[24.001,-10.873],[23.949,-10.882],[23.928,-10.945],[23.867,-11.016],[23.834,-11.028],[23.456,-10.961],[23.373,-10.975],[23.197,-11.072],[23.014,-11.102],[22.931,-11.097],[22.853,-11.053],[22.728,-11.097],[22.538,-11.037],[22.501,-11.042],[22.469,-11.122],[22.44,-11.147],[22.34,-11.18],[22.282,-11.237],[22.238,-11.25],[22.256,-11.167],[22.244,-11.078],[22.196,-10.992],[22.165,-10.852],[22.224,-10.797],[22.319,-10.761],[22.306,-10.551],[22.272,-10.482],[22.313,-10.369],[22.203,-10.131],[22.21,-10.098],[22.16,-9.931],[22.091,-9.877],[22.056,-9.875],[21.998,-9.809],[21.984,-9.749],[21.957,-9.762],[21.879,-9.657],[21.854,-9.618],[21.82,-9.448],[21.792,-9.406],[21.852,-9.234],[21.84,-9.092],[21.86,-8.846],[21.936,-8.583],[21.916,-8.577],[21.944,-8.456],[21.9,-8.349],[21.921,-8.329],[21.873,-8.264],[21.857,-8.157],[21.8,-8.041],[21.754,-7.997],[21.77,-7.807],[21.827,-7.646],[21.965,-7.701],[22.077,-7.775],[22.179,-7.799],[22.486,-7.787],[22.618,-7.723],[22.653,-7.755],[22.696,-7.868],[22.876,-7.901],[23.089,-7.84],[23.158,-7.797],[23.188,-7.908],[23.225,-7.938],[23.295,-7.898],[23.476,-7.927],[23.567,-7.904],[23.669,-7.908],[23.733,-7.88],[23.773,-7.903],[23.854,-7.834],[23.952,-7.83],[23.923,-7.73],[23.929,-7.531],[24.001,-7.362],[23.958,-7.323],[23.976,-7.271],[23.968,-7.206],[24.06,-7.076],[24.136,-7.043],[24.149,-6.98],[24.122,-6.949],[24.154,-6.927],[24.135,-6.88],[24.213,-6.891],[24.245,-6.992],[24.37,-7.055],[24.454,-7.07],[24.509,-7.003],[24.598,-6.988],[24.671,-6.932],[24.757,-6.9],[24.9,-6.79],[24.913,-6.709],[24.961,-6.665],[25.144,-6.67],[25.302,-6.761],[25.433,-6.711],[25.467,-6.606],[25.517,-6.572],[25.518,-6.552],[25.499,-6.535],[25.403,-6.548],[25.287,-6.445],[25.257,-6.4],[25.319,-6.333],[25.521,-6.352],[25.65,-6.305],[25.788,-6.192],[25.924,-6.227],[25.967,-6.305],[26.048,-6.258],[26.159,-6.249],[26.177,-6.198],[26.138,-6.1],[26.173,-6.017],[26.168,-5.795],[26.154,-5.745],[26.068,-5.642],[26.142,-5.505],[26.086,-5.379],[26.124,-5.281],[26.206,-5.162],[26.269,-5.0],[29.343,-5.0]]]},{"n":"Nord-Kivu","c":[28.71,-0.55],"r":[[[29.578,-1.388],[29.499,-1.431],[29.437,-1.506],[29.343,-1.517],[29.187,-1.74],[28.942,-1.734],[28.913,-1.722],[28.878,-1.667],[28.769,-1.778],[28.652,-1.793],[28.609,-1.89],[28.559,-1.926],[28.451,-1.907],[28.424,-1.831],[28.384,-1.811],[28.348,-1.834],[28.328,-1.966],[28.303,-1.995],[28.064,-2.062],[27.96,-2.047],[27.857,-1.963],[27.76,-2.001],[27.722,-1.935],[27.71,-1.807],[27.519,-1.633],[27.45,-1.523],[27.242,-1.284],[27.206,-1.212],[27.253,-1.175],[27.332,-1.187],[27.331,-1.158],[27.289,-1.125],[27.259,-1.067],[27.278,-0.983],[27.501,-0.904],[27.55,-0.937],[27.671,-0.927],[27.763,-0.874],[27.821,-0.682],[27.812,-0.645],[27.73,-0.567],[27.872,-0.452],[27.956,-0.325],[28.079,-0.258],[28.114,-0.206],[28.122,-0.161],[28.09,0.019],[28.105,0.105],[28.141,0.162],[28.118,0.225],[28.063,0.273],[28.044,0.426],[27.996,0.478],[27.842,0.492],[27.753,0.539],[27.744,0.572],[27.894,0.598],[27.973,0.667],[28.063,0.7],[28.335,0.74],[28.39,0.726],[28.482,0.629],[28.558,0.587],[28.817,0.631],[29.014,0.614],[29.169,0.687],[29.249,0.65],[29.308,0.658],[29.401,0.618],[29.478,0.667],[29.47,0.69],[29.397,0.716],[29.362,0.756],[29.379,0.818],[29.415,0.858],[29.552,0.819],[29.598,0.88],[29.719,0.881],[29.849,0.961],[29.906,0.888],[29.982,0.849],[29.947,0.825],[29.927,0.775],[29.919,0.618],[29.94,0.498],[29.84,0.358],[29.797,0.165],[29.761,0.172],[29.703,0.073],[29.714,-0.007],[29.629,-0.442],[29.653,-0.566],[29.619,-0.599],[29.631,-0.622],[29.603,-0.723],[29.611,-0.864],[29.555,-0.929],[29.548,-1.003],[29.57,-1.078],[29.557,-1.182],[29.587,-1.311],[29.578,-1.388]]]},{"n":"Kasaï-Occidental","c":[21.66,-5.13],"r":[[[20.521,-7.286],[20.524,-7.143],[20.611,-6.916],[20.32,-6.919],[20.294,-7.002],[19.963,-7.002],[19.933,-6.846],[19.806,-6.685],[19.729,-6.549],[19.69,-6.198],[19.699,-6.151],[19.884,-6.003],[19.908,-6.008],[20.0,-5.962],[20.053,-5.865],[20.11,-5.838],[20.12,-5.795],[20.16,-5.75],[20.18,-5.67],[20.15,-5.552],[20.148,-5.363],[20.195,-5.268],[20.191,-5.155],[20.144,-5.038],[20.146,-4.987],[20.111,-4.939],[20.082,-4.81],[20.055,-4.766],[20.065,-4.592],[20.119,-4.498],[20.043,-4.354],[20.036,-4.289],[20.045,-4.275],[20.134,-4.28],[20.185,-4.329],[20.222,-4.333],[20.266,-4.391],[20.342,-4.389],[20.394,-4.278],[20.442,-4.28],[20.461,-4.253],[20.56,-4.229],[20.661,-4.147],[20.678,-4.094],[20.642,-3.508],[20.655,-3.327],[20.841,-2.828],[20.952,-2.687],[20.964,-2.578],[21.007,-2.489],[21.257,-2.512],[21.417,-2.48],[21.454,-2.457],[21.48,-2.339],[21.816,-2.52],[21.899,-2.49],[21.952,-2.536],[21.994,-2.68],[22.184,-2.952],[22.192,-3.018],[22.044,-3.413],[21.982,-3.486],[21.976,-3.58],[22.007,-3.652],[22.133,-3.703],[22.197,-3.892],[22.177,-3.908],[22.062,-3.915],[22.019,-3.967],[22.084,-3.975],[22.15,-4.03],[22.294,-3.989],[22.423,-4.137],[22.676,-4.293],[22.85,-4.485],[23.119,-4.534],[23.157,-4.586],[23.177,-4.737],[23.139,-4.774],[22.98,-4.829],[22.955,-4.885],[22.967,-4.987],[23.161,-5.152],[23.238,-5.246],[23.288,-5.253],[23.419,-5.217],[23.467,-5.275],[23.704,-5.378],[23.738,-5.426],[23.739,-5.6],[23.727,-5.619],[23.67,-5.619],[23.524,-5.683],[23.425,-5.761],[23.385,-5.752],[23.38,-5.701],[23.279,-5.741],[23.016,-5.766],[22.982,-5.788],[22.956,-5.847],[22.957,-5.985],[22.978,-6.063],[23.089,-6.2],[23.038,-6.297],[23.019,-6.409],[22.933,-6.572],[22.933,-6.652],[23.02,-6.726],[23.085,-6.826],[23.2,-6.891],[23.244,-6.961],[23.196,-7.1],[23.213,-7.381],[23.158,-7.797],[23.089,-7.84],[22.898,-7.9],[22.721,-7.879],[22.679,-7.852],[22.645,-7.743],[22.604,-7.721],[22.486,-7.787],[22.247,-7.805],[22.077,-7.775],[21.965,-7.701],[21.827,-7.646],[21.854,-7.586],[21.861,-7.47],[21.833,-7.391],[21.842,-7.37],[21.785,-7.283],[20.521,-7.286]]]},{"n":"Kasaï-Oriental","c":[23.98,-4.84],"r":[[[24.083,-1.746],[24.422,-1.787],[24.494,-2.108],[24.725,-2.464],[25.1,-2.448],[25.077,-2.588],[25.111,-2.773],[25.025,-2.98],[25.034,-3.067],[24.998,-3.07],[25.017,-3.091],[25.013,-3.134],[24.961,-3.256],[24.9,-3.271],[24.907,-3.352],[24.864,-3.377],[24.824,-3.447],[24.78,-3.458],[24.802,-3.515],[24.772,-3.551],[24.796,-3.686],[24.732,-3.766],[24.743,-3.798],[24.773,-3.814],[24.759,-3.828],[24.814,-3.839],[24.805,-3.871],[24.896,-3.968],[24.896,-4.01],[24.93,-4.041],[24.96,-4.033],[24.996,-4.105],[24.985,-4.142],[25.011,-4.176],[24.997,-4.207],[25.012,-4.266],[24.975,-4.39],[25.012,-4.445],[24.876,-4.593],[24.856,-4.637],[24.862,-4.684],[24.903,-4.751],[25.003,-4.847],[25.059,-4.988],[25.078,-4.994],[26.269,-5.0],[26.206,-5.162],[26.124,-5.281],[26.086,-5.379],[26.142,-5.505],[26.068,-5.642],[26.163,-5.764],[26.173,-6.017],[26.138,-6.1],[26.177,-6.212],[26.149,-6.257],[26.048,-6.258],[25.978,-6.306],[25.95,-6.291],[25.924,-6.227],[25.788,-6.192],[25.65,-6.305],[25.521,-6.352],[25.319,-6.333],[25.257,-6.4],[25.287,-6.445],[25.403,-6.548],[25.499,-6.535],[25.518,-6.552],[25.517,-6.572],[25.467,-6.606],[25.433,-6.711],[25.302,-6.761],[25.144,-6.67],[24.961,-6.665],[24.913,-6.709],[24.9,-6.79],[24.757,-6.9],[24.671,-6.932],[24.598,-6.988],[24.509,-7.003],[24.454,-7.07],[24.37,-7.055],[24.245,-6.992],[24.213,-6.891],[24.135,-6.88],[24.154,-6.927],[24.122,-6.949],[24.149,-6.98],[24.136,-7.043],[24.06,-7.076],[23.968,-7.206],[23.976,-7.271],[23.958,-7.323],[24.001,-7.362],[23.929,-7.531],[23.923,-7.73],[23.954,-7.828],[23.854,-7.834],[23.773,-7.903],[23.733,-7.88],[23.669,-7.908],[23.567,-7.904],[23.476,-7.927],[23.295,-7.898],[23.225,-7.938],[23.188,-7.908],[23.158,-7.797],[23.213,-7.381],[23.196,-7.1],[23.244,-6.961],[23.2,-6.891],[23.085,-6.826],[23.02,-6.726],[22.933,-6.652],[22.933,-6.572],[23.019,-6.409],[23.038,-6.297],[23.089,-6.2],[22.978,-6.063],[22.957,-5.985],[22.956,-5.847],[22.982,-5.788],[23.016,-5.766],[23.279,-5.741],[23.38,-5.701],[23.385,-5.752],[23.425,-5.761],[23.524,-5.683],[23.67,-5.619],[23.727,-5.619],[23.738,-5.426],[23.688,-5.369],[23.455,-5.268],[23.419,-5.217],[23.288,-5.253],[23.238,-5.246],[23.161,-5.152],[22.973,-4.997],[22.953,-4.908],[22.98,-4.829],[23.139,-4.774],[23.177,-4.737],[23.157,-4.586],[23.119,-4.534],[22.85,-4.485],[22.676,-4.293],[22.423,-4.137],[22.294,-3.989],[22.15,-4.03],[22.084,-3.975],[22.019,-3.967],[22.062,-3.915],[22.177,-3.908],[22.197,-3.892],[22.133,-3.703],[22.007,-3.652],[21.976,-3.58],[21.982,-3.486],[22.044,-3.413],[22.195,-3.002],[22.157,-2.892],[21.994,-2.68],[21.97,-2.565],[21.899,-2.49],[21.97,-2.412],[22.046,-2.372],[22.138,-2.282],[22.183,-2.307],[22.199,-2.451],[22.236,-2.471],[22.288,-2.436],[22.176,-1.914],[22.328,-1.95],[22.497,-1.959],[22.537,-1.938],[22.624,-1.809],[22.683,-1.808],[22.871,-1.884],[22.938,-1.959],[23.013,-1.932],[23.097,-1.94],[23.224,-2.078],[23.543,-2.006],[23.689,-2.015],[23.701,-1.951],[23.782,-1.884],[23.786,-1.807],[23.813,-1.775],[24.083,-1.746]]]},{"n":"Maniema","c":[25.97,-2.55],"r":[[[24.741,-2.467],[24.681,-2.411],[24.494,-2.108],[24.451,-1.939],[24.836,-1.956],[25.004,-1.936],[25.071,-1.991],[25.063,-2.083],[25.233,-2.109],[25.321,-2.084],[25.541,-1.862],[25.602,-1.847],[25.713,-1.874],[25.809,-1.856],[25.835,-1.819],[25.863,-1.628],[25.86,-1.392],[25.936,-1.483],[25.992,-1.491],[26.017,-1.475],[26.035,-1.435],[26.028,-1.399],[26.07,-1.361],[26.071,-1.286],[26.123,-1.255],[26.138,-1.218],[26.159,-1.125],[26.139,-1.081],[26.157,-0.966],[26.288,-0.877],[26.268,-0.61],[26.403,-0.462],[26.366,-0.391],[26.116,-0.19],[26.112,-0.153],[26.157,-0.09],[26.31,-0.192],[26.333,-0.245],[26.421,-0.3],[26.467,-0.371],[26.565,-0.363],[26.642,-0.309],[26.698,-0.304],[26.788,-0.252],[26.829,-0.256],[26.847,-0.201],[26.953,-0.258],[27.0,-0.263],[27.056,-0.305],[27.076,-0.358],[27.166,-0.426],[27.293,-0.446],[27.38,-0.502],[27.48,-0.48],[27.516,-0.52],[27.595,-0.52],[27.73,-0.567],[27.812,-0.645],[27.821,-0.682],[27.763,-0.874],[27.671,-0.927],[27.55,-0.937],[27.501,-0.904],[27.278,-0.983],[27.259,-1.067],[27.289,-1.125],[27.331,-1.158],[27.332,-1.187],[27.253,-1.175],[27.206,-1.212],[27.242,-1.284],[27.45,-1.523],[27.519,-1.633],[27.71,-1.807],[27.722,-1.935],[27.76,-2.001],[27.434,-2.018],[27.399,-2.047],[27.379,-2.121],[27.347,-2.157],[27.176,-2.243],[27.068,-2.205],[27.028,-2.163],[26.887,-2.129],[26.864,-2.133],[26.851,-2.174],[26.821,-2.442],[26.834,-2.517],[26.926,-2.818],[27.045,-2.939],[27.07,-3.054],[27.11,-3.108],[27.096,-3.148],[27.12,-3.166],[27.132,-3.282],[27.087,-3.347],[27.115,-3.399],[27.128,-3.49],[27.094,-3.75],[27.159,-3.851],[27.202,-3.88],[27.492,-3.974],[27.663,-3.973],[27.735,-3.991],[27.871,-4.092],[27.99,-4.134],[28.034,-4.129],[28.031,-4.178],[28.096,-4.201],[28.124,-4.157],[28.177,-4.135],[28.295,-4.207],[28.353,-4.277],[28.491,-4.382],[28.655,-4.686],[28.742,-4.907],[28.825,-5.0],[25.059,-4.988],[25.003,-4.847],[24.903,-4.751],[24.854,-4.65],[24.876,-4.593],[25.012,-4.445],[24.975,-4.39],[25.012,-4.266],[24.997,-4.207],[25.009,-4.168],[24.985,-4.142],[24.996,-4.105],[24.956,-4.029],[24.93,-4.041],[24.896,-4.01],[24.896,-3.968],[24.805,-3.871],[24.814,-3.839],[24.759,-3.828],[24.773,-3.814],[24.743,-3.798],[24.732,-3.766],[24.796,-3.686],[24.772,-3.551],[24.802,-3.515],[24.78,-3.458],[24.824,-3.447],[24.864,-3.377],[24.907,-3.352],[24.9,-3.271],[24.961,-3.256],[25.013,-3.134],[25.017,-3.091],[24.998,-3.07],[25.034,-3.067],[25.025,-2.98],[25.111,-2.773],[25.077,-2.588],[25.1,-2.448],[24.741,-2.467]]]}]};
+
+/* ---------- État ---------- */
+const S = { demoHidden: [], demoGone: [], draft: { polys: null, pts: [], closed: false, editId: null }, drawing: false, sel: null, layer: 'lc', year: 2025, playing: false, tab: 'list', q: '', prov: '', sort: 'loss', cmp: ['DEMO-03', 'DEMO-11', 'DEMO-04'], embed: false, user: [], ext: {}, embedHide: true };
+const DEMOALL = DEMO.map(genCfcl);
+const CF = DEMOALL.slice();
+CF.forEach(c => { c.sizeDeg = c.rDeg * 2.5; });
+const all = () => CF.concat(S.user);
+const byId = id => all().find(c => c.id === id);
+const ctr = c => c.demo ? [c.lon, c.lat] : [(c.bbox[0] + c.bbox[2]) / 2, (c.bbox[1] + c.bbox[3]) / 2];
+
+/* ---------- Séries et indicateurs ---------- */
+function series(cf) {
+  const e = S.ext[cf.id];
+  if (e) {
+    const loss = new Float64Array(NY), gain = new Float64Array(NY);
+    for (const y in e.loss) if (y >= Y0 && y <= Y1) loss[y - Y0] = e.loss[y];
+    for (const y in e.gain) if (y >= Y0 && y <= Y1) gain[y - Y0] = e.gain[y];
+    return { loss, gain, forest: e.forest || (cf.st ? cf.st.forest2000 : 0), src: 'csv' };
+  }
+  if (cf.st) return { loss: cf.st.loss, gain: cf.st.gain, forest: cf.st.forest2000, src: 'demo' };
+  return null;
+}
+const sumA = (a, f, t) => { let x = 0; for (let i = Math.max(f, 0); i <= Math.min(t, NY - 1); i++) x += a[i]; return x; };
+function cum(cf, Y) {
+  const s = series(cf); if (!s) return null;
+  const loss = sumA(s.loss, 1, Y - Y0), gain = sumA(s.gain, 0, Y - Y0);
+  return { loss, gain, forest: s.forest, pct: s.forest ? loss / s.forest * 100 : null };
+}
+function beforeAfter(cf) {
+  const s = series(cf); const c = cf.create;
+  if (!s || !s.forest || !c || c <= 2001 || c > Y1) return null;
+  const b0 = Math.max(c - 5, 2001), nb = c - b0, e = Math.min(c + 4, Y1), na = e - c + 1;
+  const b = nb ? sumA(s.loss, b0 - Y0, c - 1 - Y0) / nb / s.forest * 100 : null;
+  const a = sumA(s.loss, c - Y0, e - Y0) / na / s.forest * 100;
+  let r = null;
+  if (cf.st && cf.st.ringForest && !S.ext[cf.id]) r = sumA(cf.st.ringLoss, c - Y0, e - Y0) / na / cf.st.ringForest * 100;
+  return { b, a, r, nb, na, e };
+}
+function lcAt(cf, Y) {
+  const c = new Float64Array(6);
+  for (let k = 0; k < cf.n; k++) {
+    if (cf.zone[k]) continue;
+    let v = cf.cls[k];
+    if (cf.ly[k] && cf.ly[k] <= Y) v = cf.lt[k]; else if (cf.gy[k] && cf.gy[k] <= Y && (v === 2 || v === 3)) v = 1;
+    c[v]++;
+  }
+  return Array.from(c, x => x * cf.st.ha);
+}
+function cellClass(cf, k, Y, L) {
+  const ly = cf.ly[k], gy = cf.gy[k], b = cf.cls[k];
+  if (L === 'lc') { let v = b; if (ly && ly <= Y) v = cf.lt[k]; else if (gy && gy <= Y && (b === 2 || b === 3)) v = 1; return 'c' + v; }
+  if (L === 'loss') { if (ly && ly <= Y) return 'l' + Math.min(5, Math.floor((ly - 2001) / 25 * 6)); if (gy && gy <= Y) return 'gn'; return b <= 1 ? 'fo' : 'nf'; }
+  let v; if (ly && ly <= Y) v = 0; else if (gy && gy <= Y && (b === 2 || b === 3)) v = 38; else v = cf.can[k];
+  return 'k' + (v <= 10 ? 0 : v <= 30 ? 1 : v <= 50 ? 2 : v <= 70 ? 3 : v <= 85 ? 4 : 5);
+}
+
+/* ---------- Carte ---------- */
+const wrap = $('#mapwrap'), svg = $('#map'), tip = $('#tip');
+const V = { cx: 21.75, cy: 4, dpp: 0.045 };
+let raf = 0;
+
+
+function fitAll() {
+  const W = wrap.clientWidth || 600, H = wrap.clientHeight || 600;
+  return { cx: 21.75, cy: 4, dpp: Math.max(19.8 / W, 19.6 / H) };
+}
+function flyTo(t, dur) {
+  cancelAnimationFrame(raf);
+  if (dur == null) dur = 600;
+  if (reduced || !dur) { Object.assign(V, t); updateView(); return; }
+  const a = { cx: V.cx, cy: V.cy, dpp: V.dpp }, t0 = performance.now();
+  const step = now => {
+    let u = Math.min(1, (now - t0) / dur); u = u < .5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2;
+    V.cx = a.cx + (t.cx - a.cx) * u; V.cy = a.cy + (t.cy - a.cy) * u;
+    V.dpp = Math.exp(Math.log(a.dpp) + (Math.log(t.dpp) - Math.log(a.dpp)) * u);
+    updateView(); if (u < 1) raf = requestAnimationFrame(step);
+  };
+  raf = requestAnimationFrame(step);
+}
+function targetFor(cf) {
+  const W = wrap.clientWidth || 600, H = wrap.clientHeight || 600, m = Math.min(W, H);
+  const c = ctr(cf);
+  if (cf.demo) return { cx: c[0], cy: -c[1], dpp: 2 * cf.ext * 1.12 / m };
+  return { cx: c[0], cy: -c[1], dpp: Math.max(cf.bbox[2] - cf.bbox[0], cf.bbox[3] - cf.bbox[1], .01) * 1.5 / m };
+}
+function zoomAt(clientX, clientY, newDpp, instant) {
+  const r = wrap.getBoundingClientRect(), W = wrap.clientWidth, H = wrap.clientHeight;
+  const px = clientX - r.left - W / 2, py = clientY - r.top - H / 2;
+  const wx = V.cx + px * V.dpp, wy = V.cy + py * V.dpp;
+  const d = clamp(newDpp, 0.00004, 0.1);
+  V.dpp = d; V.cx = wx - px * d; V.cy = wy - py * d; updateView();
+}
+function niceStep(w) { const st = [.005, .01, .02, .05, .1, .2, .5, 1, 2, 5, 10]; for (const s of st) if (w / s <= 9) return s; return 10; }
+function updateView() {
+  const W = wrap.clientWidth, H = wrap.clientHeight; if (!W || !H) return;
+  const dpp = V.dpp, w = W * dpp, h = H * dpp, x0 = V.cx - w / 2, y0 = V.cy - h / 2;
+  svg.setAttribute('viewBox', `${x0} ${y0} ${w} ${h}`);
+  // graticule
+  const st = niceStep(w); let g = '';
+  const fs = 10.5 * dpp;
+  for (let k = Math.floor(x0 / st); k <= Math.ceil((x0 + w) / st); k++) {
+    const x = k * st; g += `<line class="gl" x1="${x}" x2="${x}" y1="${y0}" y2="${y0 + h}"/>`;
+    g += `<text class="glt" font-size="${fs}" x="${x + 3 * dpp}" y="${y0 + h - 4 * dpp}">${x.toFixed(st < .1 ? 2 : st < 1 ? 1 : 0).replace('.', ',')}° E</text>`;
+  }
+  for (let k = Math.floor(y0 / st); k <= Math.ceil((y0 + h) / st); k++) {
+    const y = k * st, lat = -y; g += `<line class="gl${Math.abs(y) < 1e-9 ? ' eq' : ''}" x1="${x0}" x2="${x0 + w}" y1="${y}" y2="${y}"/>`;
+    g += `<text class="glt" font-size="${fs}" x="${x0 + 4 * dpp}" y="${y - 3 * dpp}">${lat.toFixed(st < .1 ? 2 : st < 1 ? 1 : 0).replace('.', ',')}°${lat === 0 ? ' (Équateur)' : lat > 0 ? ' N' : ' S'}</text>`;
+  }
+  $('#grat').innerHTML = g;
+  // provinces
+  $('#prov').innerHTML = w > 6 ? BASE.prov.map(p => `<text class="pv" font-size="${10 * dpp}" x="${p.c[0]}" y="${-p.c[1]}">${esc(p.n.toUpperCase())}</text>`).join('') : '';
+  const D = S.draft; let dr = '';
+  if (D.pts.length) {
+    dr += `<path class="drw" d="M${D.pts.map(q => q[0] + ' ' + (-q[1])).join('L')}${D.closed ? 'Z' : ''}"/>`;
+    D.pts.forEach((q, i) => { dr += `<circle class="drp${i === 0 ? ' f' : ''}" cx="${q[0]}" cy="${-q[1]}" r="${(i === 0 ? 6 : 4) * dpp}"/>`; });
+  }
+  $('#draw').innerHTML = dr; if (S.hl) buildHL();
+  if (typeof renderTiles === 'function' && typeof TILES !== 'undefined') renderTiles();
+  // contours + marqueurs
+  let ol = '', mk = '';
+  for (const c of all()) {
+    const sel = S.sel === c.id;
+    let d;
+    if (c.demo) d = 'M' + c.outline.map(p => p[0] + ' ' + (-p[1])).join('L') + 'Z';
+    else d = c.polys.map(p => p.map(r => 'M' + r.map(q => q[0] + ' ' + (-q[1])).join('L') + 'Z').join('')).join('');
+    ol += `<path class="ol${sel ? ' sel' : ''}${c.demo ? '' : ' usr'}" data-cf="${esc(c.id)}" d="${d}"/>`;
+    if (sel && c.demo) { // zone tampon 5 km
+      const bd = 5 / 111.2; ol += '<path class="bufol" d="M' + c.outline.map((p, i) => { const th = i / 72 * Math.PI * 2, rr = c.rDeg * 0 + bd; return (p[0] + rr * Math.cos(th)) + ' ' + (-(p[1] - rr * Math.sin(th))); }).join('L') + 'Z"/>'; }
+    const ce = ctr(c), diaPx = c.sizeDeg / dpp;
+    if (diaPx < 34) {
+      let cl = 'mu';
+      if (c.demo || S.ext[c.id]) { const cu = cum(c, S.year); if (cu && cu.pct != null) cl = 'm' + (cu.pct < 10 ? 0 : cu.pct < 20 ? 1 : cu.pct < 35 ? 2 : 3); }
+      mk += `<circle class="mk ${cl}" data-cf="${esc(c.id)}" cx="${ce[0]}" cy="${-ce[1]}" r="${(sel ? 7.5 : 5.5) * dpp}"/>`;
+      if (sel) mk += `<circle class="mksel" cx="${ce[0]}" cy="${-ce[1]}" r="${12 * dpp}"/>`;
+    }
+    if (sel || diaPx >= 34) mk += `<text class="lbl" font-size="${11.5 * dpp}" stroke-width="${3.5 * dpp}" x="${ce[0]}" y="${-ce[1] - (diaPx < 34 ? 15 * dpp : -c.sizeDeg / 2 - 6 * dpp)}">${esc(c.name)}</text>`;
+  }
+  $('#outl').innerHTML = ol; $('#mks').innerHTML = mk;
+  // visibilité des mosaïques
+  const groups = $('#cells').children;
+  for (const gEl of groups) { const c = byId(gEl.getAttribute('data-cfc')); gEl.style.display = c && c.sizeDeg / dpp < 10 ? 'none' : ''; }
+  // échelle
+  const kmPx = dpp * 111.2 * Math.cos(V.cy * Math.PI / 180);
+  const target = 90 * kmPx, nice = [.1, .2, .5, 1, 2, 5, 10, 20, 50, 100, 200, 500, 1000].filter(v => v <= target).pop() || .1;
+  $('#scale').innerHTML = `<i style="width:${Math.round(nice / kmPx)}px"></i>${nice < 1 ? nice * 1000 + ' m' : nice + ' km'}`;
+}
+
+/* mosaïques (pixels de démonstration) */
+function buildCell(cf) {
+  const Y = S.year, L = S.layer, s = cf.s, d = `h${s.toFixed(5)}v${s.toFixed(5)}h${(-s).toFixed(5)}z`;
+  const g0 = {}, g1 = {}, ring = S.sel === cf.id;
+  for (let k = 0; k < cf.n; k++) {
+    const z = cf.zone[k]; if (z && !ring) continue;
+    const c = cellClass(cf, k, Y, L), t = z ? g1 : g0;
+    (t[c] || (t[c] = [])).push('M' + cf.X[k].toFixed(5) + ' ' + cf.Y[k].toFixed(5) + d);
+  }
+  let h = `<g class="cfc" data-cfc="${cf.id}">`;
+  if (ring) { h += '<g class="ring">'; for (const c in g1) h += `<path class="${c}" d="${g1[c].join('')}"/>`; h += '</g>'; }
+  for (const c in g0) h += `<path class="${c}" d="${g0[c].join('')}"/>`;
+  return h + '</g>';
+}
+function buildCells() { $('#cells').innerHTML = CF.map(buildCell).join(''); const dd = $('#cells'); for (const gEl of dd.children) { const c = byId(gEl.getAttribute('data-cfc')); gEl.style.display = c && c.sizeDeg / V.dpp < 10 ? 'none' : ''; } }
+
+function renderLegend() {
+  const L = S.layer; let h = '';
+  if (L === 'lc') {
+    h = '<h4>Occupation du sol · ' + S.year + '</h4>' + LCN.map((n, i) => `<div class="lg"><span class="sw" style="background:var(--lc${i})"></span>${n}</div>`).join('');
+  } else if (L === 'loss') {
+    h = `<h4>Perte et gain · 2001 à ${S.year}</h4><div class="rampl"><span>Perte ancienne</span><span>récente</span></div><div class="ramp"></div>
+      <div class="lg"><span class="sw" style="background:var(--gn)"></span>Gain de couvert</div>
+      <div class="lg"><span class="sw" style="background:var(--fo)"></span>Forêt stable</div>
+      <div class="lg"><span class="sw" style="background:var(--nf)"></span>Hors forêt</div>`;
+  } else {
+    const lab = ['0 à 10 %', '10 à 30 %', '30 à 50 %', '50 à 70 %', '70 à 85 %', 'plus de 85 %'];
+    h = '<h4>Densité du couvert · ' + S.year + '</h4>' + lab.map((n, i) => `<div class="lg"><span class="sw" style="background:var(--k${i})"></span>${n}</div>`).join('');
+  }
+  h += `<div class="lgsep">Pastille : perte cumulée 2001 à ${S.year}<div class="dots"><span style="background:var(--m0)"></span>&lt;10<span style="background:var(--m1)"></span>&lt;20<span style="background:var(--m2)"></span>&lt;35<span style="background:var(--m3)"></span>35 % et +</div></div>`;
+  if (!CF.length) h = '';
+  h += S.layers.filter(L => L.visible).map(layerLegendHtml).join('');
+  $('#legend').innerHTML = h; $('#legend').hidden = !h;
+}
+
+/* ---------- Interactions carte ---------- */
+const ptrs = new Map(); let drag = null, moved = false, pinch = null, suppress = false;
+wrap.addEventListener('pointerdown', e => {
+  if (e.target.closest('.ctl,.legend,.drawbar')) return;
+  ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY }); moved = false;
+  if (ptrs.size === 1) { drag = { x: e.clientX, y: e.clientY, cx: V.cx, cy: V.cy }; cancelAnimationFrame(raf); }
+  else if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), dpp: V.dpp }; }
+});
+wrap.addEventListener('pointermove', e => {
+  const p = ptrs.get(e.pointerId);
+  if (p) {
+    p.x = e.clientX; p.y = e.clientY;
+    if (ptrs.size === 2 && pinch) { const [a, b] = [...ptrs.values()]; const d = Math.hypot(a.x - b.x, a.y - b.y) || 1; zoomAt((a.x + b.x) / 2, (a.y + b.y) / 2, pinch.dpp * pinch.d / d); moved = true; hideTip(); return; }
+    if (drag && ptrs.size === 1) {
+      const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+      if (!moved && Math.hypot(dx, dy) > 4) { moved = true; try { wrap.setPointerCapture(e.pointerId); } catch (_) {} }
+      if (moved) { V.cx = drag.cx - dx * V.dpp; V.cy = drag.cy - dy * V.dpp; updateView(); hideTip(); return; }
+    }
+  }
+  hover(e);
+});
+function endPtr(e) {
+  ptrs.delete(e.pointerId); if (ptrs.size < 2) pinch = null;
+  if (ptrs.size === 0) { drag = null; if (moved) { suppress = true; setTimeout(() => { suppress = false; }, 60); } }
+}
+wrap.addEventListener('pointerup', endPtr); wrap.addEventListener('pointercancel', endPtr);
+wrap.addEventListener('pointerleave', hideTip);
+wrap.addEventListener('wheel', e => { e.preventDefault(); zoomAt(e.clientX, e.clientY, V.dpp * Math.exp(e.deltaY * .0016)); }, { passive: false });
+wrap.addEventListener('click', e => {
+  if (suppress || e.target.closest('.ctl,.legend,.drawbar')) return;
+  if (S.drawing) {
+    const r = wrap.getBoundingClientRect();
+    S.draft.pts.push([+(V.cx + (e.clientX - r.left - wrap.clientWidth / 2) * V.dpp).toFixed(5), +(-(V.cy + (e.clientY - r.top - wrap.clientHeight / 2) * V.dpp)).toFixed(5)]);
+    drawBarUpdate(); fillAuto(); updateView(); return;
+  }
+  const lf = e.target.closest('[data-lf]'); if (lf) { selectFeat(lf.dataset.lf, +lf.dataset.i); return; }
+  const t = e.target.closest('[data-cf]'); if (t) selectCfcl(t.getAttribute('data-cf'), true);
+});
+wrap.addEventListener('keydown', e => {
+  const stp = 60 * V.dpp;
+  if (e.key === 'ArrowLeft') V.cx -= stp; else if (e.key === 'ArrowRight') V.cx += stp; else if (e.key === 'ArrowUp') V.cy -= stp; else if (e.key === 'ArrowDown') V.cy += stp;
+  else if (e.key === '+' || e.key === '=') V.dpp = clamp(V.dpp / 1.4, .00004, .1); else if (e.key === '-') V.dpp = clamp(V.dpp * 1.4, .00004, .1); else return;
+  e.preventDefault(); updateView();
+});
+function zoomBtn(f) { const r = wrap.getBoundingClientRect(); zoomAt(r.left + r.width / 2, r.top + r.height / 2, V.dpp * f); }
+$('#zin').onclick = () => zoomBtn(1 / 1.6); $('#zout').onclick = () => zoomBtn(1.6);
+$('#zhome').onclick = () => flyTo(fitAll());
+function hideTip() { tip.hidden = true; }
+function hover(e) {
+  const r = wrap.getBoundingClientRect(), W = wrap.clientWidth, H = wrap.clientHeight;
+  const wx = V.cx + (e.clientX - r.left - W / 2) * V.dpp, wy = V.cy + (e.clientY - r.top - H / 2) * V.dpp;
+  let html = '';
+  const t = e.target.closest && e.target.closest('[data-cf]');
+  if (t) {
+    const c = byId(t.getAttribute('data-cf'));
+    if (c) { html = `<b>${esc(c.name)}</b>${esc(c.prov || '')}${c.prov ? ' · ' : ''}${nf0.format(c.area)} ha`; const cu = cum(c, S.year); if (cu && cu.pct != null) html += `<br>Perte 2001 à ${S.year} : ${nf1.format(cu.pct)} %`; }
+  }
+  const sc = S.sel && byId(S.sel);
+  if (sc && sc.demo && sc.sizeDeg / V.dpp > 60) {
+    const i = Math.floor((wx - (sc.cx - sc.ext)) / sc.s), j = Math.floor((wy - (sc.cy - sc.ext)) / sc.s);
+    if (i >= 0 && j >= 0 && i < sc.N && j < sc.N) {
+      const k = sc.idx[j * sc.N + i];
+      if (k >= 0) {
+        let v = sc.cls[k]; if (sc.ly[k] && sc.ly[k] <= S.year) v = sc.lt[k]; else if (sc.gy[k] && sc.gy[k] <= S.year && (v === 2 || v === 3)) v = 1;
+        html = `<b>${sc.zone[k] ? 'Zone tampon (5 km)' : esc(sc.name)}</b>${LCN[v]}` + (sc.ly[k] ? `<br>Perte en ${sc.ly[k]}` : '') + (sc.gy[k] ? `<br>Gain en ${sc.gy[k]}` : '') + `<br><i style="opacity:.7">Pixel de démonstration</i>`;
+      }
+    }
+  }
+  const lx = layerHover(e, wx, wy); if (lx) html += (html ? '<br>' : '') + lx;
+  if (!html) { hideTip(); return; }
+  tip.innerHTML = html; tip.hidden = false;
+  const tw = tip.offsetWidth, th = tip.offsetHeight;
+  let x = e.clientX - r.left + 14, y = e.clientY - r.top + 14;
+  if (x + tw > W - 6) x = e.clientX - r.left - tw - 14; if (y + th > H - 6) y = e.clientY - r.top - th - 14;
+  tip.style.left = Math.max(4, x) + 'px'; tip.style.top = Math.max(4, y) + 'px';
+}
+new ResizeObserver(() => updateView()).observe(wrap);
+
+/* ---------- Sélection, couches, année ---------- */
+function selectCfcl(id, zoom) {
+  S.sel = id; if (zoom) { const c = byId(id); if (c) flyTo(targetFor(c)); }
+  S.tab = 'detail'; setTab('detail'); schedule(true);
+}
+function setLayer(l) { S.layer = l; document.querySelectorAll('#layers button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.layer === l))); schedule(true); }
+function setYear(y) { S.year = y; $('#yearr').value = y; $('#yrl').textContent = y; schedule(false); }
+document.querySelectorAll('#layers button').forEach(b => b.onclick = () => setLayer(b.dataset.layer));
+$('#yearr').addEventListener('input', e => { stopPlay(); setYear(+e.target.value); });
+const playIcon = '<svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></svg>', pauseIcon = '<svg viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>';
+$('#play').innerHTML = playIcon;
+let timer = null;
+function stopPlay() { S.playing = false; clearInterval(timer); $('#play').innerHTML = playIcon; $('#play').setAttribute('aria-label', "Lancer l'animation"); }
+$('#play').onclick = () => {
+  if (S.playing) { stopPlay(); return; }
+  if (S.year >= Y1) setYear(Y0);
+  S.playing = true; $('#play').innerHTML = pauseIcon; $('#play').setAttribute('aria-label', "Mettre l'animation en pause");
+  timer = setInterval(() => { if (S.year >= Y1) { stopPlay(); return; } setYear(S.year + 1); }, 700);
+};
+let pend = false, pendCells = false;
+function schedule(cells) {
+  pendCells = pendCells || cells !== false || true; // les mosaïques dépendent de l'année et de la couche
+  if (pend) return; pend = true;
+  requestAnimationFrame(() => { pend = false; refresh(); });
+}
+function refresh() {
+  buildCells(); updateView(); renderLegend(); refreshPanel(); writeHash();
+}
+function writeHash() {
+  const h = '#carte-' + (S.sel && /^DEMO-\d\d$/.test(S.sel) ? S.sel.toLowerCase() : 'nat') + '-' + S.layer + '-' + S.year + (S.embed ? '-embed' : '');
+  try { history.replaceState(null, '', h); } catch (_) {}
+}
+function readHash() {
+  const m = /^#carte-(demo-\d\d|nat)-(lc|loss|canopy)-(\d{4})(-embed)?$/.exec(location.hash || ''); if (!m) return false;
+  const id = m[1] === 'nat' ? null : m[1].toUpperCase(); const y = +m[3];
+  S.layer = m[2]; S.year = clamp(y, Y0, Y1); S.embed = !!m[4]; S.sel = id && byId(id) ? id : null;
+  document.documentElement.classList.toggle('embed', S.embed); document.body.classList.toggle('embed', S.embed);
+  document.querySelectorAll('#layers button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.layer === S.layer)));
+  $('#yearr').value = S.year; $('#yrl').textContent = S.year; if (S.sel) S.tab = 'detail';
+  return true;
+}
+
+/* ---------- Graphiques ---------- */
+function barChart(cf, s, Y) {
+  const W = 380, H = 178, l = 40, r = 6, t = 14, b = 22, pw = W - l - r, ph = H - t - b;
+  let mL = 1, mG = 0; for (let i = 1; i < NY; i++) { mL = Math.max(mL, s.loss[i]); mG = Math.max(mG, s.gain[i]); }
+  const unit = ph / (mL + mG), y0 = t + mL * unit, bw = pw / 25, w = bw * .68;
+  let h = `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Perte et gain annuels du couvert forestier, en hectares">`;
+  h += `<line class="gr" x1="${l}" x2="${W - r}" y1="${t}" y2="${t}"/><line class="ax" x1="${l}" x2="${W - r}" y1="${y0}" y2="${y0}"/>`;
+  h += `<text x="${l - 5}" y="${t + 3}" text-anchor="end">${fmtK(mL)}</text><text x="${l - 5}" y="${y0 + 3}" text-anchor="end">0</text>`;
+  if (mG > 0) h += `<line class="gr" x1="${l}" x2="${W - r}" y1="${t + ph}" y2="${t + ph}"/><text x="${l - 5}" y="${t + ph + 3}" text-anchor="end">-${fmtK(mG)}</text>`;
+  if (Y >= 2001) h += `<rect class="hl" x="${l + (Y - 2001) * bw}" y="${t}" width="${bw}" height="${ph}"/>`;
+  for (let i = 1; i < NY; i++) {
+    const yr = Y0 + i, x = l + (i - 1) * bw + (bw - w) / 2, op = yr <= Y ? 1 : .26;
+    const hl = s.loss[i] * unit, hg = s.gain[i] * unit;
+    h += `<g opacity="${op}"><title>${yr} : perte ${nf0.format(s.loss[i])} ha, gain ${nf0.format(s.gain[i])} ha</title>`;
+    if (hl > 0) h += `<rect class="bl" x="${x}" y="${y0 - hl}" width="${w}" height="${hl}"/>`;
+    if (hg > 0) h += `<rect class="bg" x="${x}" y="${y0}" width="${w}" height="${hg}"/>`;
+    h += '</g>';
+  }
+  for (let yr = 2005; yr <= 2025; yr += 5) h += `<text x="${l + (yr - 2001) * bw + bw / 2}" y="${H - 6}" text-anchor="middle">${yr}</text>`;
+  if (cf.create && cf.create >= 2001 && cf.create <= Y1) { const x = l + (cf.create - 2001) * bw; h += `<line class="cr" x1="${x}" x2="${x}" y1="${t}" y2="${t + ph}"/><text x="${x + 3}" y="${t + 9}">Création</text>`; }
+  return h + '</svg>';
+}
+function lineChart(items, Y) {
+  const W = 380, H = 210, l = 36, r = 10, t = 12, b = 22, pw = W - l - r, ph = H - t - b;
+  let mx = 5; items.forEach(it => { mx = Math.max(mx, it.pts[24]); }); mx = Math.ceil(mx / 5) * 5;
+  const X = i => l + i / 24 * pw, Yp = v => t + ph - v / mx * ph;
+  let h = `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Perte cumulée en pourcentage du couvert forestier de 2000">`;
+  for (let v = 0; v <= mx; v += mx / 4) h += `<line class="${v ? 'gr' : 'ax'}" x1="${l}" x2="${W - r}" y1="${Yp(v)}" y2="${Yp(v)}"/><text x="${l - 5}" y="${Yp(v) + 3}" text-anchor="end">${nf0.format(v)} %</text>`;
+  for (let yr = 2005; yr <= 2025; yr += 5) h += `<text x="${X(yr - 2001)}" y="${H - 6}" text-anchor="middle">${yr}</text>`;
+  const xs = X(clamp(Y, 2001, 2025) - 2001); h += `<line class="cr" x1="${xs}" x2="${xs}" y1="${t}" y2="${t + ph}"/>`;
+  items.forEach((it, n) => {
+    const cl = 's' + (n + 1), py = clamp(Y, 2001, 2025) - 2001;
+    h += `<path class="ln ${cl}" fill="none" d="M${it.pts.slice(0, py + 1).map((v, i) => X(i) + ' ' + Yp(v)).join('L')}"/>`;
+    if (py < 24) h += `<path class="lnd ${cl}" d="M${it.pts.slice(py).map((v, i) => X(py + i) + ' ' + Yp(v)).join('L')}"/>`;
+    h += `<circle class="${cl}" cx="${X(py)}" cy="${Yp(it.pts[py])}" r="3.6"/>`;
+    if (it.create && it.create >= 2001) h += `<circle fill="none" class="${cl}" stroke-width="1.6" cx="${X(it.create - 2001)}" cy="${Yp(it.pts[it.create - 2001])}" r="5.5"><title>Création de ${esc(it.name)}</title></circle>`;
+  });
+  return h + '</svg>';
+}
+function spark(cf) {
+  const s = series(cf); if (!s) return '<svg class="spark"></svg>';
+  let m = 1; for (let i = 1; i < NY; i++) m = Math.max(m, s.loss[i]);
+  const d = 'M' + Array.from({ length: 25 }, (_, i) => (i / 24 * 62 + 1) + ' ' + (20 - s.loss[i + 1] / m * 18)).join('L');
+  return `<svg class="spark" viewBox="0 0 64 22" aria-hidden="true"><path d="${d}"/></svg>`;
+}
+
+/* ---------- Panneau ---------- */
+const tabBody = $('#tabbody');
+document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => { S.tab = b.dataset.tab; setTab(S.tab); });
+function setTab(t) {
+  S.tab = t; document.querySelectorAll('#tabs button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === t)));
+  if (t === 'list') tabBody.innerHTML = listShell();
+  else if (t === 'detail') tabBody.innerHTML = '<div id="detbody"></div>';
+  else if (t === 'compare') tabBody.innerHTML = compareShell();
+  else if (t === 'fiche') tabBody.innerHTML = ficheShell();
+  else if (t === 'couches') tabBody.innerHTML = layersShell();
+  else tabBody.innerHTML = dataShell();
+  tabBody.scrollTop = 0; refreshPanel();
+  if (t === 'list') bindList(); if (t === 'compare') bindCompare(); if (t === 'data') bindData(); if (t === 'fiche') bindFiche(); if (t === 'couches') renderLayersTab();
+}
+function refreshPanel() {
+  if (S.tab === 'list') renderRows(); else if (S.tab === 'detail') renderDetail(); else if (S.tab === 'compare') renderCompare(); else if (S.tab === 'data') updateEmbed(); else if (S.tab === 'fiche') renderFicheList();
+}
+function provs() { return [...new Set(all().map(c => c.prov).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'fr')); }
+function listShell() {
+  return `<div class="note">${CF.length ? 'Les CFCL de cette liste sont des exemples fictifs. ' : ''}Le contour de la RDC et des provinces est réel. Enregistrez vos CFCL dans l'onglet Fiche, ou importez leurs limites dans l'onglet Données.</div>
+  ${demoCard()}
+  <div id="sum"></div>
+  <div class="ctrls">
+    <div class="full"><label class="f" for="q">Rechercher</label><input type="search" id="q" placeholder="Nom, province ou code" value="${esc(S.q)}"></div>
+    <div><label class="f" for="prov">Province</label><select id="prov"><option value="">Toutes</option>${provs().map(p => `<option${p === S.prov ? ' selected' : ''}>${esc(p)}</option>`).join('')}</select></div>
+    <div><label class="f" for="sort">Trier par</label><select id="sort"><option value="loss"${S.sort === 'loss' ? ' selected' : ''}>Perte cumulée</option><option value="area"${S.sort === 'area' ? ' selected' : ''}>Surface</option><option value="name"${S.sort === 'name' ? ' selected' : ''}>Nom</option></select></div>
+  </div><div id="rows"></div>`;
+}
+function bindList() {
+  $('#q').oninput = e => { S.q = e.target.value; renderRows(); };
+  $('#prov').onchange = e => { S.prov = e.target.value; renderRows(); };
+  $('#sort').onchange = e => { S.sort = e.target.value; renderRows(); };
+}
+function renderRows() {
+  const box = $('#rows'); if (!box) return;
+  const q = S.q.trim().toLowerCase();
+  let L = all().filter(c => (!S.prov || c.prov === S.prov) && (!q || (c.name + ' ' + c.id + ' ' + (c.prov || '')).toLowerCase().includes(q)));
+  const pc = c => { const u = cum(c, S.year); return u && u.pct != null ? u.pct : -1; };
+  if (S.sort === 'loss') L.sort((a, b) => pc(b) - pc(a)); else if (S.sort === 'area') L.sort((a, b) => b.area - a.area); else L.sort((a, b) => a.name.localeCompare(b.name, 'fr'));
+  // synthèse
+  let n = 0, area = 0, forest = 0, loss = 0, gain = 0;
+  all().forEach(c => { area += c.area; const u = cum(c, S.year); if (u) { n++; forest += u.forest; loss += u.loss; gain += u.gain; } });
+  $('#sum').innerHTML = `<div class="stats">
+    <div class="stat"><small>CFCL suivies</small><b>${nf0.format(all().length)}</b> <span>${nf0.format(area)} ha</span></div>
+    <div class="stat"><small>Couvert forestier en 2000</small><b>${fmtK(forest)} ha</b></div>
+    <div class="stat"><small>Perte 2001 à ${S.year}</small><b style="color:var(--loss)">${fmtK(loss)} ha</b> <span>${forest ? nf1.format(loss / forest * 100) : '0'} %</span></div>
+    <div class="stat"><small>Gain 2000 à ${S.year}</small><b style="color:var(--gain)">${fmtK(gain)} ha</b></div></div>`;
+  if (!all().length) $('#sum').innerHTML = '';
+  box.innerHTML = L.length ? L.map(c => { const u = cum(c, S.year); return `<div class="rw"><button type="button" class="row" data-act="select" data-id="${esc(c.id)}"${S.sel === c.id ? ' aria-current="true"' : ''}>
+    <span><b>${esc(c.name)}${c.demo ? '' : '<span class="tag">importée</span>'}</b><small>${esc(c.prov || 'Province non renseignée')} · ${nf0.format(c.area)} ha</small></span>${spark(c)}<span class="pct">${u && u.pct != null ? nf1.format(u.pct) + ' %' : '—'}</span></button>${c.demo ? `<button type="button" class="rx" data-act="demoone" data-id="${esc(c.id)}" aria-label="Retirer ${esc(c.name)}" title="Retirer cette CFCL d'exemple">✕</button>` : ''}</div>`; }).join('') : (all().length ? '<div class="empty">Aucune CFCL ne correspond à cette recherche.</div>' : '<div class="empty">Aucune CFCL enregistrée. Dessinez une limite dans l\'onglet Fiche ou importez un shapefile dans l\'onglet Données.' + (DEMOALL.length ? '<div class="btns" style="justify-content:center;margin-top:10px"><button class="btn" type="button" data-act="demoon">Remettre les CFCL d\'exemple</button></div>' : '') + '</div>');
+}
+function renderDetail() {
+  const box = $('#detbody'); if (!box) return;
+  const c = S.sel && byId(S.sel);
+  if (!c) { box.innerHTML = '<div class="empty">Choisissez une CFCL sur la carte ou dans la liste pour voir son évolution.</div>'; return; }
+  const s = series(c), Y = S.year;
+  let h = `<div class="dh"><h2>${esc(c.name)}</h2><p>${esc(c.prov || 'Province non renseignée')}${c.create ? ' · créée en ' + c.create : ''} · ${nf0.format(c.area)} ha${c.demo ? ' · code ' + esc(c.id) : ''}</p></div>
+  <div class="btns"><button class="btn pri" type="button" data-act="zoom">Zoomer sur la CFCL</button><button class="btn" type="button" data-act="copyone">Copier la série (CSV)</button><button class="btn" type="button" data-act="tocmp">Comparer</button>${c.demo ? '<button class="btn" type="button" data-act="demoone" data-id="' + esc(c.id) + '">Retirer cette CFCL d\'exemple</button>' : ''}${c.user ? '<button class="btn" type="button" data-act="fedit" data-id="' + esc(c.id) + '">Modifier la fiche</button>' : ''}</div>${ficheTable(c)}`;
+  if (!s) {
+    h += `<div class="note">Cette CFCL n'a pas encore de statistiques de perte et de gain. Ajoutez un fichier CSV (colonnes id, annee, perte_ha, gain_ha) dans l'onglet Données pour afficher les courbes.</div>`;
+    box.innerHTML = h; return;
+  }
+  const u = cum(c, Y), remain = s.forest - u.loss + u.gain;
+  h += `<div class="stats">
+    <div class="stat"><small>Couvert forestier en 2000</small><b>${nf0.format(s.forest)} ha</b> <span>${nf0.format(s.forest / c.area * 100)} % de la CFCL</span></div>
+    <div class="stat"><small>Perte 2001 à ${Y}</small><b style="color:var(--loss)">${nf0.format(u.loss)} ha</b> <span>${nf1.format(u.pct)} %</span></div>
+    <div class="stat"><small>Gain jusqu'en ${Y}</small><b style="color:var(--gain)">${nf0.format(u.gain)} ha</b></div>
+    <div class="stat"><small>Couvert estimé en ${Y}</small><b>${nf0.format(remain)} ha</b> <span>${nf1.format(remain / c.area * 100)} % de la CFCL</span></div></div>
+  <div class="sec">Perte et gain par année</div><div class="cleg"><span><i style="background:var(--loss)"></i>Perte</span><span><i style="background:var(--gain)"></i>Gain</span><span>Les années après ${Y} sont estompées</span></div>${barChart(c, s, Y)}`;
+  if (c.demo && !S.ext[c.id]) {
+    const lc = lcAt(c, Y), tot = lc.reduce((a, b) => a + b, 0);
+    h += `<div class="sec">Occupation du sol en ${Y}</div><div class="stack" role="img" aria-label="Répartition de l'occupation du sol">${lc.map((v, i) => `<span style="width:${v / tot * 100}%;background:var(--lc${i})"></span>`).join('')}</div>` +
+      lc.map((v, i) => `<div class="lcr"><span class="sw" style="background:var(--lc${i})"></span><span>${LCN[i]}</span><b>${nf0.format(v)} ha</b><em>${nf1.format(v / tot * 100)} %</em></div>`).join('');
+  }
+  const ba = beforeAfter(c);
+  if (ba) {
+    const mx = Math.max(ba.b || 0, ba.a, ba.r || 0, .01);
+    h += `<div class="sec">Rythme de perte avant et après la création</div><p class="sub">Perte annuelle moyenne, en % du couvert de 2000.</p><div class="eff">` +
+      (ba.b != null ? `<div class="effr"><span>Avant (${ba.nb} ans)</span><div class="bar"><i style="width:${ba.b / mx * 100}%"></i></div><b>${nf2.format(ba.b)} %</b></div>` : '') +
+      `<div class="effr"><span>Après (${ba.na} ${ba.na > 1 ? 'ans' : 'an'})</span><div class="bar"><i class="a" style="width:${ba.a / mx * 100}%"></i></div><b>${nf2.format(ba.a)} %</b></div>` +
+      (ba.r != null ? `<div class="effr"><span>Zone tampon 5 km (après)</span><div class="bar"><i class="t" style="width:${ba.r / mx * 100}%"></i></div><b>${nf2.format(ba.r)} %</b></div>` : '') +
+      `</div><p class="sub">Ce comparatif décrit une évolution. Il ne prouve pas à lui seul l'effet de la CFCL.</p>`;
+  }
+  if (s.src === 'csv') h += `<p class="sub">Statistiques issues de votre fichier CSV.</p>`; else h += `<p class="sub">Pixels et statistiques de démonstration, générés pour illustrer la plateforme.</p>`;
+  box.innerHTML = h;
+}
+function compareShell() {
+  const opts = id => `<option value="">Aucune</option>` + all().filter(c => series(c)).map(c => `<option value="${esc(c.id)}"${c.id === id ? ' selected' : ''}>${esc(c.name)}</option>`).join('');
+  return `<p class="sub">Choisissez jusqu'à trois CFCL pour comparer leur perte cumulée.</p><div class="cmp">${[0, 1, 2].map(i => `<div><label class="f" for="cm${i}">CFCL ${i + 1}</label><select id="cm${i}">${opts(S.cmp[i])}</select></div>`).join('')}</div><div id="cmpout"></div>`;
+}
+function bindCompare() { [0, 1, 2].forEach(i => { $('#cm' + i).onchange = e => { S.cmp[i] = e.target.value; renderCompare(); }; }); }
+function renderCompare() {
+  const box = $('#cmpout'); if (!box) return;
+  const items = [];
+  S.cmp.forEach(id => { const c = id && byId(id); if (!c) return; const s = series(c); if (!s || !s.forest) return; let a = 0; const pts = Array.from({ length: 25 }, (_, i) => { a += s.loss[i + 1]; return a / s.forest * 100; }); items.push({ c, name: c.name, create: c.create, pts }); });
+  if (!items.length) { box.innerHTML = '<div class="empty">Aucune CFCL sélectionnée.</div>'; return; }
+  const Y = S.year;
+  box.innerHTML = `<div class="cleg">${items.map((it, n) => `<span><i style="background:var(--s${n + 1})"></i>${esc(it.name)}</span>`).join('')}</div>${lineChart(items, Y)}
+  <p class="sub">Trait plein jusqu'en ${Y}, pointillé ensuite. Le cercle marque l'année de création.</p>
+  <div class="tbl"><table><thead><tr><th></th>${items.map(it => `<th>${esc(it.name.replace('Exemple ', ''))}</th>`).join('')}</tr></thead><tbody>
+  ${[['Surface (ha)', it => nf0.format(it.c.area)], ['Création', it => it.c.create || '—'], ['Couvert 2000 (ha)', it => nf0.format(series(it.c).forest)], ['Perte cumulée (%)', it => nf1.format(cum(it.c, Y).pct)], ['Gain cumulé (ha)', it => nf0.format(cum(it.c, Y).gain)],
+    ['Avant création (%/an)', it => { const b = beforeAfter(it.c); return b && b.b != null ? nf2.format(b.b) : '—'; }], ['Après création (%/an)', it => { const b = beforeAfter(it.c); return b ? nf2.format(b.a) : '—'; }]]
+    .map(r => `<tr><td>${r[0]}</td>${items.map(it => `<td>${r[1](it)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+}
+function dataShell() {
+  return `<div class="card"><h3>Intégrer cette carte</h3><p id="embdesc"></p>
+    <label class="f" for="embcode">Code à coller dans votre site</label><textarea id="embcode" rows="4" readonly></textarea>
+    <label class="f" for="embl" style="margin-top:8px">Lien direct</label><textarea id="embl" rows="2" readonly></textarea>
+    <div style="margin:8px 0"><label><input type="checkbox" id="embhide" ${S.embedHide ? 'checked' : ''}> Carte seule, sans le panneau d'analyse</label></div>
+    <div class="btns" style="margin:0"><button class="btn pri" type="button" data-act="copyembed">Copier le code</button><button class="btn" type="button" data-act="copylink">Copier le lien</button></div>
+    <p style="margin-top:8px">Remplacez le début du lien par l'adresse où cette page est publiée. La partie après # reprend la CFCL, la couche et l'année.</p></div>
+  <div class="card"><h3>Importer des limites de CFCL</h3><p>Shapefile en .zip (avec .shp, .dbf, .prj) ou GeoJSON. Propriétés reconnues : id, nom, province, annee. Superficie, périmètre, centre et province sont calculés à l'import.</p>
+    <input type="file" id="gfile" accept=".zip,.geojson,.json,application/zip,application/geo+json,application/json" aria-label="Shapefile zip ou GeoJSON">
+    <label class="f" for="gtxt" style="margin-top:8px">Ou collez le GeoJSON</label><textarea id="gtxt" rows="4" placeholder='{"type":"FeatureCollection","features":[…]}'></textarea>
+    <div class="btns" style="margin:8px 0 0"><button class="btn pri" type="button" data-act="addgeo">Ajouter à la carte</button><button class="btn" type="button" data-act="samplegeo">Charger un exemple</button><button class="btn" type="button" data-act="cleargeo">Retirer mes limites</button></div></div>
+  <div class="card"><h3>Fond de carte</h3><p>Contour de la RDC et anciennes provinces (11) : Natural Earth, domaine public, simplifié. Pour les 26 provinces actuelles, importez une couche ADM1 en GeoJSON ou en .zip (par exemple geoBoundaries ou HDX).</p>
+    <label class="f" for="bkind">Cette couche remplace</label><select id="bkind"><option value="prov">Les provinces</option><option value="country">Le contour du pays</option><option value="both">Provinces et contour du pays</option></select>
+    <input type="file" id="bfile" accept=".zip,.geojson,.json" aria-label="Fond de carte" style="margin-top:8px">
+    <div class="btns" style="margin:8px 0 0"><button class="btn" type="button" data-act="baseres">Rétablir le fond d'origine</button></div></div>
+  <div class="card"><h3>Importer des statistiques (CSV)</h3><p>Colonnes : id (ou nom), annee, perte_ha, gain_ha, foret_2000_ha. Séparateur virgule ou point-virgule. Une ligne sans année peut porter le couvert de 2000.</p>
+    <input type="file" id="cfile" accept=".csv,text/csv,text/plain" aria-label="Fichier CSV">
+    <label class="f" for="ctxt" style="margin-top:8px">Ou collez le CSV</label><textarea id="ctxt" rows="4" placeholder="id;annee;perte_ha;gain_ha"></textarea>
+    <div class="btns" style="margin:8px 0 0"><button class="btn pri" type="button" data-act="addcsv">Appliquer</button><button class="btn" type="button" data-act="samplecsv">Charger un exemple</button></div>
+    <div class="log" id="implog" aria-live="polite"></div></div>
+  <div class="card"><h3>Exporter</h3><p>Le tableau des CFCL à l'année affichée, ou leurs limites.</p>
+    <div class="btns" style="margin:0 0 8px"><button class="btn" type="button" data-act="expcsv">Copier le tableau (CSV)</button><button class="btn" type="button" data-act="expgeo">Copier les limites (GeoJSON)</button></div>
+    <textarea id="expout" rows="3" readonly placeholder="Le texte exporté apparaît ici."></textarea></div>
+  <div class="card"><h3>Brancher les données réelles</h3><p>Cette page fonctionne seule. Pour un suivi opérationnel, les couches suivantes alimentent le même modèle :</p>
+    <ul class="src"><li>Perte et gain du couvert : Global Forest Change (Hansen, Université du Maryland)</li><li>Occupation du sol : ESA WorldCover, Dynamic World, cartes nationales de la RDC</li><li>Forêts humides primaires : JRC Tropical Moist Forests</li><li>Alertes de déforestation : GLAD et RADD</li><li>Limites officielles des CFCL : base de données des forêts communautaires (rdc.geocfcl.org)</li></ul>
+    <p style="margin-top:8px">Les fonds de carte et tuiles externes ne se chargent pas dans cette page. Sur votre propre serveur, remplacez le dessin vectoriel par MapLibre GL et des tuiles raster ou vectorielles.</p></div>`;
+}
+function bindData() {
+  $('#gfile').onchange = e => { readGeoFile(e.target.files[0], t => addGeo(t)); e.target.value = ''; };
+  $('#bfile').onchange = e => { const k = $('#bkind').value; readGeoFile(e.target.files[0], t => applyBase(k, t)); e.target.value = ''; };
+  $('#cfile').onchange = e => readFile(e.target.files[0], t => { $('#ctxt').value = t; });
+  $('#embhide').onchange = e => { S.embedHide = e.target.checked; updateEmbed(); };
+  updateEmbed();
+}
+function readFile(f, cb) { if (!f) return; const r = new FileReader(); r.onload = () => cb(String(r.result)); r.onerror = () => toast('Lecture du fichier impossible'); r.readAsText(f); }
+function embedUrl() {
+  const base = location.href.split('#')[0];
+  const id = S.sel && /^DEMO-\d\d$/.test(S.sel) ? S.sel.toLowerCase() : 'nat';
+  return base + '#carte-' + id + '-' + S.layer + '-' + S.year + (S.embedHide ? '-embed' : '');
+}
+function updateEmbed() {
+  const a = $('#embcode'); if (!a) return;
+  const u = embedUrl(), c = S.sel && byId(S.sel);
+  a.value = `<iframe src="${u}" title="Carte des CFCL de la RDC" width="100%" height="560" style="border:0" loading="lazy"></iframe>`;
+  $('#embl').value = u;
+  const ln = { lc: 'occupation du sol', loss: 'perte et gain', canopy: 'couvert forestier' }[S.layer];
+  $('#embdesc').textContent = `Vue actuelle : ${c && /^DEMO/.test(c.id) ? c.name : 'toute la RDC'}, couche ${ln}, année ${S.year}.${c && !/^DEMO/.test(c.id) ? ' Les limites importées ne sont pas incluses dans le lien.' : ''}`;
+}
+function copyText(t, ta) {
+  const sel = () => { if (ta) { ta.focus(); ta.select(); } toast('Texte sélectionné : copiez-le avec le menu de votre appareil'); };
+  try { navigator.clipboard.writeText(t).then(() => toast('Copié dans le presse-papiers'), sel); } catch (_) { sel(); }
+}
+let tt; function toast(m) { const e = $('#toast'); e.textContent = m; e.hidden = false; clearTimeout(tt); tt = setTimeout(() => { e.hidden = true; }, 2800); }
+const log = m => { const e = $('#implog'); if (e) e.textContent = m; };
+
+/* ---------- Import / export ---------- */
+function ringKm2(r) { const lat0 = r.reduce((a, p) => a + p[1], 0) / r.length * Math.PI / 180, kx = 111.32 * Math.cos(lat0), ky = 110.57; let a = 0; for (let i = 0; i < r.length - 1; i++) a += (r[i][0] * kx) * (r[i + 1][1] * ky) - (r[i + 1][0] * kx) * (r[i][1] * ky); return Math.abs(a) / 2; }
+function addGeo(txt) {
+  let g; try { g = JSON.parse(txt); } catch (e) { toast('GeoJSON invalide : ' + e.message.slice(0, 60)); return; }
+  const fs = g.type === 'FeatureCollection' ? g.features : g.type === 'Feature' ? [g] : g && g.coordinates ? [{ properties: {}, geometry: g }] : [];
+  let add = 0, first = null;
+  fs.forEach(f => {
+    if (!f || !f.geometry) return; const gm = f.geometry;
+    const polys = gm.type === 'Polygon' ? [gm.coordinates] : gm.type === 'MultiPolygon' ? gm.coordinates : null; if (!polys) return;
+    const clean = polys.map(p => p.map(r => r.filter(q => isFinite(q[0]) && isFinite(q[1])).map(q => [+q[0], +q[1]]))).filter(p => p[0] && p[0].length > 3);
+    if (!clean.length) return;
+    const pr = f.properties || {}, gi = geomInfo(clean), bb = gi.bbox, km2 = gi.ha / 100;
+    let id = String(pr.id || pr.ID || pr.code || 'U' + (S.user.length + 1)); while (byId(id)) id += '-b';
+    const nm = String(pr.nom || pr.name || pr.NOM || pr.NAME || pr.Nom || id), pv = String(pr.province || pr.PROVINCE || pr.Province || provOf(gi.lon, gi.lat) || '');
+    const sp = Object.assign({}, pr); delete sp.nom; delete sp.name;
+    const cf = { id, name: nm, prov: pv, create: parseInt(pr.annee || pr.annee_creation || pr.year, 10) || null, area: Math.round(gi.ha), polys: clean, bbox: bb, user: true, props: Object.assign({}, sp, { code: id, nom: nm, province: pv, superficie_calculee_ha: Math.round(gi.ha * 10) / 10, perimetre_km: Math.round(gi.perKm * 10) / 10, centre_lat: +gi.lat.toFixed(5), centre_lon: +gi.lon.toFixed(5), enregistre_le: new Date().toISOString().slice(0, 10) }) };
+    cf.sizeDeg = Math.max(bb[2] - bb[0], bb[3] - bb[1]); S.user.push(cf); add++; if (!first) first = cf;
+  });
+  if (!add) { toast('Aucun polygone trouvé dans ce GeoJSON'); return; }
+  persist(); toast(add + ' CFCL ajoutée' + (add > 1 ? 's' : '') + ' à la carte, avec superficie et province calculées'); S.sel = first.id; flyTo(targetFor(first)); schedule(true);
+}
+function addCsv(txt) {
+  const lines = txt.replace(/\r/g, '').split('\n').filter(l => l.trim()); if (lines.length < 2) { log('Fichier vide ou sans ligne de données.'); return; }
+  const dl = lines[0].includes(';') ? ';' : lines[0].includes('\t') ? '\t' : ',';
+  const norm = s => s.trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9_]/g, '');
+  const hd = lines[0].split(dl).map(norm), ix = n => hd.findIndex(h => n.includes(h));
+  const iId = ix(['id', 'code']), iNm = ix(['nom', 'name']), iY = ix(['annee', 'year']), iL = ix(['perte_ha', 'loss_ha', 'perte']), iG = ix(['gain_ha', 'gain']), iF = ix(['foret_2000_ha', 'forest_2000_ha']);
+  if (iId < 0 && iNm < 0) { log('Colonne id ou nom introuvable.'); return; }
+  const miss = new Set(), ok = new Set(); let rows = 0;
+  lines.slice(1).forEach(l => {
+    const p = l.split(dl), key = ((iId >= 0 ? p[iId] : p[iNm]) || '').trim(); if (!key) return;
+    const c = all().find(x => x.id.toLowerCase() === key.toLowerCase() || x.name.toLowerCase() === key.toLowerCase()); if (!c) { miss.add(key); return; }
+    const e = S.ext[c.id] || (S.ext[c.id] = { loss: {}, gain: {}, forest: 0 }); const num = v => { const x = parseFloat(String(v || '').replace(',', '.')); return isFinite(x) ? x : 0; };
+    const y = parseInt(iY >= 0 ? p[iY] : '', 10);
+    if (iF >= 0 && num(p[iF])) e.forest = num(p[iF]);
+    if (y >= Y0 && y <= Y1) { if (iL >= 0) e.loss[y] = num(p[iL]); if (iG >= 0) e.gain[y] = num(p[iG]); }
+    ok.add(c.id); rows++;
+  });
+  log(`${rows} ligne(s) appliquée(s) à ${ok.size} CFCL.` + (miss.size ? `\nNon trouvées : ${[...miss].slice(0, 6).join(', ')}${miss.size > 6 ? '…' : ''}` : ''));
+  if (ok.size) { persist(); toast('Statistiques importées'); schedule(true); }
+}
+const SAMPLE_GEO = { type: 'FeatureCollection', features: [{ type: 'Feature', properties: { id: 'MON-CFCL-01', nom: 'Ma CFCL (exemple)', province: 'Kwilu', annee: 2020 }, geometry: { type: 'Polygon', coordinates: [[[19.15, -4.95], [19.27, -4.97], [19.33, -5.05], [19.25, -5.13], [19.14, -5.1], [19.1, -5.02], [19.15, -4.95]]] } }] };
+function sampleCsv() { let t = 'id;annee;perte_ha;gain_ha;foret_2000_ha\nMON-CFCL-01;;;;21000\n'; const v = [40, 55, 70, 90, 120, 160, 150, 130, 110, 90, 70, 55, 40, 35]; v.forEach((x, i) => { t += `MON-CFCL-01;${2012 + i};${x};${i < 8 ? 6 : 2};\n`; }); return t; }
+function csvAll() {
+  let t = 'id;nom;province;annee_creation;surface_ha;couvert_2000_ha;perte_cumulee_ha;perte_cumulee_pct;gain_cumule_ha;annee_reference\n';
+  all().forEach(c => { const u = cum(c, S.year); t += [c.id, c.name, c.prov || '', c.create || '', c.area, u ? Math.round(u.forest) : '', u ? Math.round(u.loss) : '', u && u.pct != null ? u.pct.toFixed(2) : '', u ? Math.round(u.gain) : '', S.year].join(';') + '\n'; });
+  return t;
+}
+function geoAll() {
+  return JSON.stringify({ type: 'FeatureCollection', features: all().map(c => ({ type: 'Feature', properties: { id: c.id, nom: c.name, province: c.prov || '', annee: c.create || null, surface_ha: c.area }, geometry: c.demo ? { type: 'Polygon', coordinates: [c.outline.concat([c.outline[0]]).map(p => [+p[0].toFixed(5), +p[1].toFixed(5)])] } : { type: 'MultiPolygon', coordinates: c.polys } })) });
+}
+function oneCsv(c) { const s = series(c); if (!s) return ''; let t = 'annee;perte_ha;gain_ha\n'; for (let i = 1; i < NY; i++) t += `${Y0 + i};${s.loss[i].toFixed(1)};${s.gain[i].toFixed(1)}\n`; return t; }
+
+
+/* ---------- Fond de carte réel ---------- */
+let BASE = BASEGEO;
+const pathR = rs => rs.map(r => 'M' + r.map(q => q[0] + ' ' + (-q[1])).join('L') + 'Z').join('');
+function drawBase() { $('#drc').setAttribute('d', pathR(BASE.country)); $('#provb').innerHTML = BASE.prov.map(p => `<path class="provb" d="${pathR(p.r)}"/>`).join(''); }
+function pip(x, y, ring) { let c = false; for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) { const a = ring[i], b = ring[j]; if ((a[1] > y) !== (b[1] > y) && x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; }
+function provOf(lon, lat) { for (const p of BASE.prov) for (const r of p.r) if (pip(lon, lat, r)) return p.n; return ''; }
+function inCountry(lon, lat) { return BASE.country.some(r => pip(lon, lat, r)); }
+function featsOf(g) { if (Array.isArray(g)) return g.flatMap(featsOf); if (!g) return []; return g.type === 'FeatureCollection' ? g.features : g.type === 'Feature' ? [g] : g.coordinates ? [{ properties: {}, geometry: g }] : []; }
+function polysOfGeom(gm) { return !gm ? [] : gm.type === 'Polygon' ? [gm.coordinates] : gm.type === 'MultiPolygon' ? gm.coordinates : []; }
+function ringCentroid(r) { let a = 0, cx = 0, cy = 0; for (let i = 0; i < r.length - 1; i++) { const f = r[i][0] * r[i + 1][1] - r[i + 1][0] * r[i][1]; a += f; cx += (r[i][0] + r[i + 1][0]) * f; cy += (r[i][1] + r[i + 1][1]) * f; } return a ? [cx / (3 * a), cy / (3 * a)] : r[0]; }
+function ringKmLen(r) { let L = 0; for (let i = 0; i < r.length - 1; i++) { const la = (r[i][1] + r[i + 1][1]) / 2 * Math.PI / 180, dx = (r[i + 1][0] - r[i][0]) * 111.32 * Math.cos(la), dy = (r[i + 1][1] - r[i][1]) * 110.57; L += Math.hypot(dx, dy); } return L; }
+function geomInfo(polys) {
+  const bb = [1e9, 1e9, -1e9, -1e9]; let km2 = 0, per = 0, big = null, bigA = -1;
+  polys.forEach(p => p.forEach((r, i) => {
+    r.forEach(q => { bb[0] = Math.min(bb[0], q[0]); bb[1] = Math.min(bb[1], q[1]); bb[2] = Math.max(bb[2], q[0]); bb[3] = Math.max(bb[3], q[1]); });
+    const a = ringKm2(r); km2 += (i ? -1 : 1) * a;
+    if (!i) { per += ringKmLen(r); if (a > bigA) { bigA = a; big = r; } }
+  }));
+  const c = big ? ringCentroid(big) : [(bb[0] + bb[2]) / 2, (bb[1] + bb[3]) / 2];
+  return { ha: km2 * 100, perKm: per, bbox: bb, lon: c[0], lat: c[1] };
+}
+const PNAMES = ['shapeName', 'NAME_1', 'name', 'NAME', 'nom', 'NOM', 'admin1Name', 'ADM1_FR', 'ADM1_NAME', 'ADM1_EN'];
+function applyBase(kind, txt) {
+  let g; try { g = JSON.parse(txt); } catch (e) { toast('GeoJSON invalide'); return; }
+  const fs = featsOf(g).filter(f => f && f.geometry);
+  const ext = f => polysOfGeom(f.geometry).map(p => p[0]).filter(r => r && r.length > 3 && r.every(q => isFinite(q[0]) && isFinite(q[1])));
+  if (kind === 'country') {
+    const rs = fs.flatMap(ext); if (!rs.length) { toast('Aucun polygone trouvé'); return; } BASE = { country: rs, prov: BASE.prov };
+  } else {
+    const pv = fs.map(f => { const rs = ext(f), pr = f.properties || {}, k = PNAMES.find(n => pr[n]); let big = rs[0], ba = -1; rs.forEach(r => { const a = ringKm2(r); if (a > ba) { ba = a; big = r; } }); return rs.length ? { n: String(k ? pr[k] : 'Province'), c: ringCentroid(big).map(v => +v.toFixed(2)), r: rs } : null; }).filter(Boolean);
+    if (!pv.length) { toast('Aucune province trouvée'); return; }
+    const all0 = pv.flatMap(p => p.r); BASE = { country: kind === 'both' ? all0 : BASE.country, prov: pv };
+  }
+  drawBase(); updateView(); toast('Fond de carte remplacé');
+}
+
+/* shapefile .zip */
+let shpP = null;
+function loadShp() {
+  if (window.shp) return Promise.resolve(window.shp);
+  if (shpP) return shpP;
+  const urls = ['https://cdn.jsdelivr.net/npm/shpjs@4.0.4/dist/shp.min.js', 'https://unpkg.com/shpjs@4.0.4/dist/shp.min.js'];
+  const tryLoad = i => new Promise((res, rej) => { const s = document.createElement('script'); s.src = urls[i]; s.onload = () => window.shp ? res(window.shp) : rej(); s.onerror = () => rej(); document.head.appendChild(s); }).catch(() => i + 1 < urls.length ? tryLoad(i + 1) : Promise.reject(new Error('lib')));
+  shpP = tryLoad(0); shpP.catch(() => { shpP = null; }); return shpP;
+}
+function readGeoFile(f, cb) {
+  if (!f) return;
+  if (/\.zip$/i.test(f.name)) {
+    toast('Lecture du shapefile…');
+    const r = new FileReader();
+    r.onload = () => loadShp().then(shp => shp(r.result)).then(g => cb(JSON.stringify({ type: 'FeatureCollection', features: featsOf(g) })))
+      .catch(e => toast(e && e.message === 'lib' ? "Le lecteur de shapefile n'a pas pu se charger. Convertissez en GeoJSON (QGIS) puis réessayez." : "Shapefile illisible. Le zip doit contenir .shp, .dbf et si possible .prj."));
+    r.readAsArrayBuffer(f);
+  } else readFile(f, cb);
+}
+
+/* ---------- Persistance locale ---------- */
+const KEY = 'obs-cfcl-rdc-v1';
+function persist() { try { localStorage.setItem(KEY, JSON.stringify({ user: S.user, ext: S.ext, nodemo: S.nodemo || false, dh: S.demoHidden, dg: S.demoGone })); } catch (_) {} }
+function restore() {
+  try {
+    const d = JSON.parse(localStorage.getItem(KEY) || 'null'); if (!d) return;
+    (d.user || []).forEach(c => { if (c && c.id && c.polys && c.bbox) { c.sizeDeg = Math.max(c.bbox[2] - c.bbox[0], c.bbox[3] - c.bbox[1]); S.user.push(c); } });
+    S.ext = d.ext || {};
+    S.nodemo = d.nodemo || false; S.demoHidden = d.dh || []; S.demoGone = d.dg || [];
+    if (S.nodemo === 'perm') DEMOALL.length = 0;
+    rebuildCF(); S.cmp = S.nodemo ? [] : S.cmp.filter(id => byId(id));
+  } catch (_) {}
+}
+
+/* ---------- Fiches CFCL (enregistrement) ---------- */
+const FSTAT = ['Demande en cours', 'Attribution provisoire', 'Attribution définitive', 'Plan simple de gestion approuvé'];
+const FP = ['code', 'nom', 'communaute', 'province', 'territoire', 'secteur', 'groupement', 'annee', 'statut', 'reference', 'superficie_officielle_ha', 'superficie_calculee_ha', 'perimetre_km', 'centre_lat', 'centre_lon', 'population', 'activites', 'remarques', 'enregistre_le'];
+function ficheShell() {
+  const D = S.draft, ed = D.editId && byId(D.editId);
+  const inp = (id, lab, ph, ex) => `<div><label class="f" for="f_${id}">${lab}</label><input type="text" id="f_${id}" placeholder="${ph || ''}" ${ex || ''}></div>`;
+  return `<div class="note">Dessinez la limite sur la carte ou importez-la (onglet Données). La superficie, le périmètre, le centre et la province se remplissent seuls. Les fiches restent dans ce navigateur : exportez-les pour les partager.</div>
+  <div class="card"><h3>${ed ? 'Modification de ' + esc(ed.name) : 'Nouvelle fiche'}</h3>
+    <p id="fgeo">Aucune limite pour l'instant.</p>
+    <div class="btns" style="margin:0"><button class="btn pri" type="button" data-act="fdraw">Dessiner sur la carte</button>${ed ? '<button class="btn" type="button" data-act="fnew">Nouvelle fiche</button>' : ''}</div></div>
+  <div class="card auto"><h3>Calculé automatiquement</h3><div class="kv">
+    <div><label class="f" for="a_sup">Superficie calculée (ha)</label><input type="text" id="a_sup" readonly></div>
+    <div><label class="f" for="a_per">Périmètre (km)</label><input type="text" id="a_per" readonly></div>
+    <div><label class="f" for="a_lat">Latitude du centre</label><input type="text" id="a_lat" readonly></div>
+    <div><label class="f" for="a_lon">Longitude du centre</label><input type="text" id="a_lon" readonly></div>
+    <div class="full"><label class="f" for="a_prov">Province d'après le fond de carte</label><input type="text" id="a_prov" readonly></div></div></div>
+  <div class="card"><h3>Informations</h3><div class="kv">
+    ${inp('code', 'Code', 'CFCL-001')}${inp('nom', 'Nom de la CFCL', 'Nom de la concession')}
+    ${inp('communaute', 'Communauté bénéficiaire', '')}${inp('prov', 'Province', 'rempli automatiquement')}
+    ${inp('territoire', 'Territoire', '')}${inp('secteur', 'Secteur ou chefferie', '')}
+    ${inp('groupement', 'Groupement', '')}${inp('annee', 'Année d\'attribution', '2021', 'inputmode="numeric"')}
+    <div><label class="f" for="f_statut">Statut</label><select id="f_statut"><option value="">Non renseigné</option>${FSTAT.map(s => `<option>${s}</option>`).join('')}</select></div>
+    ${inp('reference', 'Arrêté ou décret', 'N° et date')}
+    ${inp('sup', 'Superficie officielle (ha)', 'laisser vide pour la superficie calculée', 'inputmode="decimal"')}${inp('pop', 'Population ou ménages', '', 'inputmode="numeric"')}
+    <div class="full"><label class="f" for="f_act">Activités</label><input type="text" id="f_act" placeholder="Agriculture, bois d'œuvre, charbon, PFNL…"></div>
+    <div class="full"><label class="f" for="f_rem">Remarques</label><textarea id="f_rem" rows="2"></textarea></div></div>
+    <div class="btns" style="margin:10px 0 0"><button class="btn pri" type="button" data-act="fsave">Enregistrer la fiche</button><button class="btn" type="button" data-act="fnew">Vider le formulaire</button></div></div>
+  <div class="card"><h3>Fiches enregistrées</h3><div id="flist"></div>
+    <div class="btns" style="margin:8px 0 0"><button class="btn" type="button" data-act="fexpcsv">Copier en CSV</button><button class="btn" type="button" data-act="fexpjson">Copier en JSON</button></div>
+    <textarea id="fexp" rows="3" readonly placeholder="Le texte exporté apparaît ici." style="margin-top:8px"></textarea></div>`;
+}
+const gv = id => ($('#f_' + id) ? $('#f_' + id).value : '').trim();
+const sv = (id, v) => { const e = $('#f_' + id); if (e) e.value = v == null ? '' : v; };
+function bindFiche() {
+  const e = $('#f_prov'); if (e) e.addEventListener('input', () => { e.dataset.touched = '1'; });
+  const D = S.draft, c = D.editId && byId(D.editId);
+  if (c && c.props) {
+    const p = c.props;
+    sv('code', c.id); sv('nom', c.name); sv('communaute', p.communaute); sv('prov', c.prov); if (c.prov) e.dataset.touched = '1'; sv('territoire', p.territoire); sv('secteur', p.secteur); sv('groupement', p.groupement);
+    sv('annee', c.create); sv('statut', p.statut); sv('reference', p.reference); sv('sup', p.superficie_officielle_ha); sv('pop', p.population); sv('act', p.activites); sv('rem', p.remarques);
+  }
+  fillAuto(); renderFicheList();
+}
+function fillAuto() {
+  const D = S.draft, set = (id, v) => { const e = $(id); if (e) e.value = v; };
+  const g = $('#fgeo');
+  if (!D.polys) { set('#a_sup', ''); set('#a_per', ''); set('#a_lat', ''); set('#a_lon', ''); set('#a_prov', ''); if (g) g.textContent = D.pts.length ? `Tracé en cours : ${D.pts.length} point(s).` : "Aucune limite pour l'instant."; return; }
+  const i = geomInfo(D.polys), pv = provOf(i.lon, i.lat);
+  set('#a_sup', nf1.format(i.ha)); set('#a_per', nf1.format(i.perKm)); set('#a_lat', i.lat.toFixed(5).replace('.', ',')); set('#a_lon', i.lon.toFixed(5).replace('.', ','));
+  set('#a_prov', pv || (inCountry(i.lon, i.lat) ? 'Non déterminée' : 'Hors de la RDC'));
+  const pe = $('#f_prov'); if (pe && !pe.dataset.touched && pv) pe.value = pv;
+  if (g) g.innerHTML = `Limite prête : ${nf0.format(i.ha)} ha.` + (inCountry(i.lon, i.lat) ? '' : ' <b style="color:var(--loss)">Le centre est hors de la RDC : vérifiez l\'ordre longitude, latitude.</b>');
+}
+function renderFicheList() {
+  const b = $('#flist'); if (!b) return;
+  b.innerHTML = S.user.length ? S.user.map(c => `<div class="fl"><span><b>${esc(c.name)}</b><small>${esc(c.prov || 'Province non renseignée')} · ${nf0.format(c.area)} ha${c.create ? ' · ' + c.create : ''}</small></span><span class="btns"><button class="btn" type="button" data-act="fsee" data-id="${esc(c.id)}">Voir</button><button class="btn" type="button" data-act="fedit" data-id="${esc(c.id)}">Modifier</button><button class="btn" type="button" data-act="fdel" data-id="${esc(c.id)}">Retirer</button></span></div>`).join('') : '<div class="empty" style="padding:12px">Aucune fiche enregistrée.</div>';
+}
+function drawBarUpdate() {
+  const bar = $('#drawbar'), D = S.draft; wrap.classList.toggle('drawing', S.drawing);
+  if (!S.drawing) { bar.hidden = true; return; }
+  bar.hidden = false;
+  bar.innerHTML = `<span>Cliquez pour placer les sommets (${D.pts.length})</span><button class="btn pri" type="button" data-act="ffinish"${D.pts.length < 3 ? ' disabled' : ''}>Terminer</button><button class="btn" type="button" data-act="fundo"${D.pts.length ? '' : ' disabled'}>Annuler le point</button><button class="btn" type="button" data-act="fcancel">Quitter</button>`;
+}
+function startDraw() {
+  S.draft.pts = []; S.draft.closed = false; S.draft.polys = null; S.drawing = true;
+  if (S.tab !== 'fiche') setTab('fiche'); else fillAuto();
+  drawBarUpdate(); updateView(); toast('Cliquez sur la carte pour tracer la limite');
+}
+function finishDraw() {
+  const D = S.draft; if (D.pts.length < 3) return;
+  D.polys = [[D.pts.concat([D.pts[0]])]]; D.closed = true; S.drawing = false; drawBarUpdate(); fillAuto(); updateView();
+}
+function resetDraft() { S.draft = { polys: null, pts: [], closed: false, editId: null }; S.drawing = false; drawBarUpdate(); updateView(); }
+function saveFiche() {
+  const D = S.draft;
+  if (!gv('nom')) { toast("Indiquez le nom de la CFCL"); return; }
+  if (!D.polys) { toast("Ajoutez d'abord une limite : dessinez-la ou importez-la"); return; }
+  const i = geomInfo(D.polys);
+  let id = gv('code'); if (!id) { let n = S.user.length + 1; while (byId('CFCL-' + String(n).padStart(3, '0'))) n++; id = 'CFCL-' + String(n).padStart(3, '0'); }
+  if (byId(id) && id !== D.editId) { toast('Ce code existe déjà : choisissez-en un autre'); return; }
+  const off = parseFloat(gv('sup').replace(/\s/g, '').replace(',', '.'));
+  const props = { code: id, nom: gv('nom'), communaute: gv('communaute'), province: gv('prov'), territoire: gv('territoire'), secteur: gv('secteur'), groupement: gv('groupement'), annee: gv('annee'), statut: gv('statut'), reference: gv('reference'), superficie_officielle_ha: isFinite(off) && off > 0 ? off : '', superficie_calculee_ha: Math.round(i.ha * 10) / 10, perimetre_km: Math.round(i.perKm * 10) / 10, centre_lat: +i.lat.toFixed(5), centre_lon: +i.lon.toFixed(5), population: gv('pop'), activites: gv('act'), remarques: gv('rem'), enregistre_le: new Date().toISOString().slice(0, 10) };
+  const cf = { id, name: props.nom, prov: props.province, create: parseInt(props.annee, 10) || null, area: Math.round(isFinite(off) && off > 0 ? off : i.ha), polys: D.polys, bbox: i.bbox, user: true, props };
+  cf.sizeDeg = Math.max(i.bbox[2] - i.bbox[0], i.bbox[3] - i.bbox[1]);
+  const k = S.user.findIndex(c => c.id === D.editId);
+  if (k >= 0) { if (D.editId !== id && S.ext[D.editId]) { S.ext[id] = S.ext[D.editId]; delete S.ext[D.editId]; } S.user[k] = cf; } else S.user.push(cf);
+  persist(); resetDraft(); S.sel = id; toast('Fiche enregistrée'); setTab('fiche'); flyTo(targetFor(cf)); schedule(true);
+}
+function ficheTable(c) {
+  if (!c.props) return '';
+  const lab = { code: 'Code', communaute: 'Communauté', province: 'Province', territoire: 'Territoire', secteur: 'Secteur ou chefferie', groupement: 'Groupement', annee: 'Année', statut: 'Statut', reference: 'Arrêté ou décret', superficie_officielle_ha: 'Superficie officielle (ha)', superficie_calculee_ha: 'Superficie calculée (ha)', perimetre_km: 'Périmètre (km)', centre_lat: 'Latitude du centre', centre_lon: 'Longitude du centre', population: 'Population ou ménages', activites: 'Activités', remarques: 'Remarques' };
+  const rows = Object.keys(lab).filter(k => c.props[k] !== undefined && c.props[k] !== '' && c.props[k] !== null).map(k => `<tr><td>${lab[k]}</td><td style="white-space:normal;text-align:left">${(typeof c.props[k] === 'number' && /ha|km/.test(k) ? esc(nf1.format(c.props[k])) : esc(c.props[k]))}</td></tr>`);
+  const extra = Object.entries(c.props).filter(([k, v]) => !lab[k] && k !== 'nom' && k !== 'enregistre_le' && typeof v !== 'object' && v !== '' && v != null).slice(0, 8).map(([k, v]) => `<tr><td>${esc(k)}</td><td style="white-space:normal;text-align:left">${esc(v)}</td></tr>`);
+  const all1 = rows.concat(extra); if (!all1.length) return '';
+  return `<div class="sec">Fiche</div><div class="tbl"><table style="min-width:0"><tbody>${all1.join('')}</tbody></table></div>`;
+}
+function fichesCsv() {
+  let t = FP.join(';') + '\n'; S.user.forEach(c => { const p = c.props || {}; t += FP.map(k => String(p[k] == null ? '' : p[k]).replace(/[;\n\r]/g, ' ')).join(';') + '\n'; }); return t;
+}
+
+
+/* ---------- Couches importées : vecteur et GeoTIFF ---------- */
+S.layers = []; S.lsel = null; S.hl = null; S.showDemo = true; let LID = 0;
+const CATC = ['#4e79a7', '#f28e2b', '#e15759', '#76b7b2', '#59a14f', '#edc948', '#b07aa1', '#ff9da7', '#9c755f', '#bab0ac'];
+const WC = { 10: ['Couvert arboré', '#006400'], 20: ['Arbustes', '#ffbb22'], 30: ['Prairies', '#ffff4c'], 40: ['Cultures', '#f096ff'], 50: ['Zones bâties', '#fa0000'], 60: ['Sol nu ou peu végétalisé', '#b4b4b4'], 70: ['Neige et glace', '#f0f0f0'], 80: ['Eau permanente', '#0064c8'], 90: ['Zones humides herbacées', '#0096a0'], 95: ['Mangroves', '#00cf75'], 100: ['Mousses et lichens', '#fae6a0'] };
+const RAMPS = { vert: ['#f7fcb9', '#addd8e', '#41ab5d', '#006837', '#00441b'], viridis: ['#440154', '#3b528b', '#21908d', '#5dc863', '#fde725'], terre: ['#2b6cb0', '#7fb77e', '#f2e8a2', '#c9915a', '#8b5a3c', '#ffffff'] };
+const RAMPN = { vert: 'Verts', viridis: 'Viridis', terre: 'Relief' };
+const hex2rgb = h => { h = h.replace('#', ''); return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)]; };
+const okHex = c => /^#[0-9a-fA-F]{6}$/.test(c) ? c : '#888888';
+function rampLut(name) {
+  const st = RAMPS[name].map(hex2rgb), out = [];
+  for (let i = 0; i < 256; i++) { const t = i / 255 * (st.length - 1), k = Math.min(st.length - 2, Math.floor(t)), f = t - k; out.push([0, 1, 2].map(c => Math.round(st[k][c] + (st[k + 1][c] - st[k][c]) * f))); }
+  return out;
+}
+const csvEsc = v => { v = v == null ? '' : typeof v === 'object' ? JSON.stringify(v) : String(v); return /[;"\n\r]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+const safeName = n => String(n).replace(/\.[a-z0-9]+$/i, '').replace(/[^\p{L}\p{N} ._-]/gu, '').trim().slice(0, 80) || 'couche';
+async function saveFile(name, data) {
+  let d = null; try { d = window.claude && await claude.use('downloads'); } catch (_) {}
+  if (!d) { if (typeof data === 'string') { copyText(data); toast('Téléchargement indisponible dans cette vue : texte copié'); } else toast('Téléchargement indisponible dans cette vue'); return; }
+  try { await d.save({ filename: name, data }); toast('Fichier enregistré'); } catch (e) { if (e && e.code === 'declined') return; toast('Enregistrement impossible' + (e && e.message ? ' : ' + e.message : '')); }
+}
+const layerById = id => S.layers.find(l => l.id === id);
+function boxTarget(bb) { const W = wrap.clientWidth || 600, H = wrap.clientHeight || 600, m = Math.min(W, H); return { cx: (bb[0] + bb[2]) / 2, cy: -(bb[1] + bb[3]) / 2, dpp: clamp(Math.max(bb[2] - bb[0], bb[3] - bb[1], .0005) * 1.25 / m, .00004, .1) }; }
+
+/* --- vecteur --- */
+function addVector(name, txt) {
+  let g; try { g = JSON.parse(txt); } catch (e) { toast('GeoJSON invalide'); return; }
+  const feats = [], fields = new Set(); let bb = [1e9, 1e9, -1e9, -1e9], bad = false;
+  const okc = q => Array.isArray(q) && isFinite(q[0]) && isFinite(q[1]);
+  const ext = (q) => { if (Math.abs(q[0]) > 180 || Math.abs(q[1]) > 90) bad = true; bb[0] = Math.min(bb[0], q[0]); bb[1] = Math.min(bb[1], q[1]); bb[2] = Math.max(bb[2], q[0]); bb[3] = Math.max(bb[3], q[1]); };
+  featsOf(g).forEach(f => {
+    const gm = f && f.geometry; if (!gm) return; let t, geo;
+    if (gm.type === 'Polygon') { t = 'P'; geo = [gm.coordinates]; } else if (gm.type === 'MultiPolygon') { t = 'P'; geo = gm.coordinates; }
+    else if (gm.type === 'LineString') { t = 'L'; geo = [gm.coordinates]; } else if (gm.type === 'MultiLineString') { t = 'L'; geo = gm.coordinates; }
+    else if (gm.type === 'Point') { t = 'T'; geo = [gm.coordinates]; } else if (gm.type === 'MultiPoint') { t = 'T'; geo = gm.coordinates; } else return;
+    const fb = [1e9, 1e9, -1e9, -1e9];
+    const note = q => { ext(q); fb[0] = Math.min(fb[0], q[0]); fb[1] = Math.min(fb[1], q[1]); fb[2] = Math.max(fb[2], q[0]); fb[3] = Math.max(fb[3], q[1]); };
+    if (t === 'P') geo = geo.map(p => p.map(r => r.filter(okc).map(q => { note(q); return [+q[0], +q[1]]; })).filter(r => r.length > 3)).filter(p => p.length);
+    else if (t === 'L') geo = geo.map(l => l.filter(okc).map(q => { note(q); return [+q[0], +q[1]]; })).filter(l => l.length > 1);
+    else geo = geo.filter(okc).map(q => { note(q); return [+q[0], +q[1]]; });
+    if (!geo.length) return;
+    const p = f.properties && typeof f.properties === 'object' ? f.properties : {}; Object.keys(p).forEach(k => fields.add(k));
+    feats.push({ p, t, g: geo, bb: fb });
+  });
+  if (!feats.length) { toast('Aucune entité exploitable dans ce fichier'); return; }
+  if (bad) { toast('Coordonnées non géographiques : reprojetez la couche en WGS 84 (EPSG:4326)'); return; }
+  const L = { id: 'L' + (++LID), name: safeName(name), type: 'vector', visible: true, opacity: .8, color: CATC[S.layers.length % CATC.length], feats, fields: [...fields].slice(0, 60), bbox: bb, cls: null, tbl: { q: '', sort: null, dir: 1, page: 0 } };
+  S.layers.push(L); S.lsel = L.id; layersChanged(true); flyTo(boxTarget(bb));
+  toast(`Couche « ${L.name} » ajoutée : ${feats.length} entité${feats.length > 1 ? 's' : ''}`);
+}
+function classifyBy(L, field) {
+  if (!field) { L.cls = null; return; }
+  const cnt = new Map(); L.feats.forEach(f => { const v = f.p[field] == null ? '(vide)' : String(f.p[field]); cnt.set(v, (cnt.get(v) || 0) + 1); });
+  if (cnt.size > 30) { toast('Plus de 30 valeurs distinctes : choisissez un champ plus regroupé'); L.cls = null; return; }
+  const items = [...cnt.entries()].sort((a, b) => b[1] - a[1]).map(([v], i) => ({ v, label: v, color: CATC[i % CATC.length] }));
+  L.cls = { field, items, map: new Map(items.map(it => [it.v, it])) };
+}
+function vecSvg(L) {
+  const col = f => { if (!L.cls) return okHex(L.color); const it = L.cls.map.get(f.p[L.cls.field] == null ? '(vide)' : String(f.p[L.cls.field])); return it ? okHex(it.color) : '#999999'; };
+  const dOf = f => f.t === 'P' ? f.g.map(p => p.map(r => 'M' + r.map(q => q[0] + ' ' + (-q[1])).join('L') + 'Z').join('')).join('')
+    : f.t === 'L' ? f.g.map(l => 'M' + l.map(q => q[0] + ' ' + (-q[1])).join('L')).join('') : f.g.map(q => 'M' + q[0] + ' ' + (-q[1]) + 'h0').join('');
+  let h = `<g opacity="${L.opacity}">`;
+  if (L.feats.length <= 2000) L.feats.forEach((f, i) => { h += `<path class="lf lf${f.t}" data-lf="${L.id}" data-i="${i}" style="--c:${col(f)}" d="${dOf(f)}"/>`; });
+  else { const gr = {}; L.feats.forEach(f => { const k = f.t + col(f); (gr[k] || (gr[k] = [])).push(dOf(f)); }); for (const k in gr) h += `<path class="lf lf${k[0]}" style="--c:${k.slice(1)};pointer-events:none" d="${gr[k].join('')}"/>`; }
+  return h + '</g>';
+}
+function buildHL() {
+  const h = S.hl && layerById(S.hl.lid); const el = $('#hlg'); if (!h || !h.feats[S.hl.i] || !h.visible) { el.innerHTML = ''; return; }
+  const f = h.feats[S.hl.i];
+  el.innerHTML = f.t === 'T' ? f.g.map(q => `<circle class="hlp" cx="${q[0]}" cy="${-q[1]}" r="${10 * V.dpp}"/>`).join('') : `<path class="hlp" d="${f.t === 'P' ? f.g.map(p => p.map(r => 'M' + r.map(q => q[0] + ' ' + (-q[1])).join('L') + 'Z').join('')).join('') : f.g.map(l => 'M' + l.map(q => q[0] + ' ' + (-q[1])).join('L')).join('')}"/>`;
+}
+
+/* --- GeoTIFF --- */
+let gtP = null;
+function loadGT() {
+  if (window.GeoTIFF) return Promise.resolve(window.GeoTIFF);
+  if (gtP) return gtP;
+  const urls = ['https://cdn.jsdelivr.net/npm/geotiff@2.1.3/dist-browser/geotiff.js', 'https://unpkg.com/geotiff@2.1.3/dist-browser/geotiff.js'];
+  const go = i => new Promise((res, rej) => { const s = document.createElement('script'); s.src = urls[i]; s.onload = () => window.GeoTIFF ? res(window.GeoTIFF) : rej(); s.onerror = () => rej(); document.head.appendChild(s); }).catch(() => i + 1 < urls.length ? go(i + 1) : Promise.reject(new Error('lib')));
+  gtP = go(0); gtP.catch(() => { gtP = null; }); return gtP;
+}
+const R_E = 6378137, WGS_E2 = 0.0066943799901413165, WGS_EP2 = WGS_E2 / (1 - WGS_E2);
+function tmFwd(lon, lat, lon0, south) {
+  const k0 = .9996, e2 = WGS_E2, ep2 = WGS_EP2, p = lat * Math.PI / 180, l = (lon - lon0) * Math.PI / 180, s = Math.sin(p), c = Math.cos(p), t = Math.tan(p);
+  const N = R_E / Math.sqrt(1 - e2 * s * s), T = t * t, C = ep2 * c * c, A = c * l;
+  const M = R_E * ((1 - e2 / 4 - 3 * e2 * e2 / 64 - 5 * e2 ** 3 / 256) * p - (3 * e2 / 8 + 3 * e2 * e2 / 32 + 45 * e2 ** 3 / 1024) * Math.sin(2 * p) + (15 * e2 * e2 / 256 + 45 * e2 ** 3 / 1024) * Math.sin(4 * p) - (35 * e2 ** 3 / 3072) * Math.sin(6 * p));
+  const x = k0 * N * (A + (1 - T + C) * A ** 3 / 6 + (5 - 18 * T + T * T + 72 * C - 58 * ep2) * A ** 5 / 120) + 500000;
+  const y = k0 * (M + N * t * (A * A / 2 + (5 - T + 9 * C + 4 * C * C) * A ** 4 / 24 + (61 - 58 * T + T * T + 600 * C - 330 * ep2) * A ** 6 / 720));
+  return [x, south ? y + 1e7 : y];
+}
+function tmInv(x, y, lon0, south) {
+  const k0 = .9996, e2 = WGS_E2, ep2 = WGS_EP2; x -= 500000; if (south) y -= 1e7;
+  const mu = y / k0 / (R_E * (1 - e2 / 4 - 3 * e2 * e2 / 64 - 5 * e2 ** 3 / 256)), e1 = (1 - Math.sqrt(1 - e2)) / (1 + Math.sqrt(1 - e2));
+  const p1 = mu + (3 * e1 / 2 - 27 * e1 ** 3 / 32) * Math.sin(2 * mu) + (21 * e1 * e1 / 16 - 55 * e1 ** 4 / 32) * Math.sin(4 * mu) + (151 * e1 ** 3 / 96) * Math.sin(6 * mu) + (1097 * e1 ** 4 / 512) * Math.sin(8 * mu);
+  const s = Math.sin(p1), c = Math.cos(p1), t = Math.tan(p1), C1 = ep2 * c * c, T1 = t * t, N1 = R_E / Math.sqrt(1 - e2 * s * s), R1 = R_E * (1 - e2) / Math.pow(1 - e2 * s * s, 1.5), D = x / (N1 * k0);
+  const lat = p1 - (N1 * t / R1) * (D * D / 2 - (5 + 3 * T1 + 10 * C1 - 4 * C1 * C1 - 9 * ep2) * D ** 4 / 24 + (61 + 90 * T1 + 298 * C1 + 45 * T1 * T1 - 252 * ep2 - 3 * C1 * C1) * D ** 6 / 720);
+  const lon = (D - (1 + 2 * T1 + C1) * D ** 3 / 6 + (5 - 2 * C1 + 28 * T1 - 3 * C1 * C1 + 8 * ep2 + 24 * T1 * T1) * D ** 5 / 120) / c;
+  return [lon0 + lon * 180 / Math.PI, lat * 180 / Math.PI];
+}
+function crsOf(code, bb) {
+  const deg = bb[0] >= -180.5 && bb[2] <= 180.5 && bb[1] >= -90.5 && bb[3] <= 90.5;
+  if (code === 3857 || code === 900913 || code === 3785) return { name: 'EPSG:' + code + ' (Web Mercator)', fwd: (lo, la) => [R_E * lo * Math.PI / 180, R_E * Math.log(Math.tan(Math.PI / 4 + la * Math.PI / 360))], inv: (x, y) => [x / R_E * 180 / Math.PI, (2 * Math.atan(Math.exp(y / R_E)) - Math.PI / 2) * 180 / Math.PI] };
+  if ((code >= 32601 && code <= 32660) || (code >= 32701 && code <= 32760)) { const south = code >= 32701, z = code % 100, l0 = (z - 1) * 6 - 177; return { name: 'EPSG:' + code + ' (UTM ' + z + (south ? ' S' : ' N') + ')', fwd: (lo, la) => tmFwd(lo, la, l0, south), inv: (x, y) => tmInv(x, y, l0, south) }; }
+  if (code === 4326 || code === 4258 || code === 4269 || code === 4674 || ((!code || code === 32767) && deg) || (code >= 4000 && code < 5000 && deg)) return { name: code ? 'EPSG:' + code + ' (géographique)' : 'Géographique (WGS 84 supposé)', fwd: null, inv: null };
+  throw new Error('crs:' + (code || 'inconnu'));
+}
+async function addRaster(file) {
+  toast('Lecture du GeoTIFF…');
+  let GT; try { GT = await loadGT(); } catch (_) { toast("Le lecteur GeoTIFF n'a pas pu se charger. Vérifiez la connexion."); return; }
+  try {
+    const tiff = await GT.fromArrayBuffer(await file.arrayBuffer()), img = await tiff.getImage();
+    const W = img.getWidth(), H = img.getHeight(), nb = img.getSamplesPerPixel(), sc = Math.min(1, 1400 / Math.max(W, H)), tw = Math.max(1, Math.round(W * sc)), th = Math.max(1, Math.round(H * sc));
+    let bb; try { bb = img.getBoundingBox(); } catch (_) { throw new Error('geo'); }
+    if (!bb || !bb.every(isFinite)) throw new Error('geo');
+    const gk = img.getGeoKeys() || {}, code = (gk.ProjectedCSTypeGeoKey && gk.ProjectedCSTypeGeoKey !== 32767) ? gk.ProjectedCSTypeGeoKey : (gk.GeographicTypeGeoKey || 0);
+    const crs = crsOf(code, bb), nd = img.getGDALNoData();
+    const rgb = nb >= 3 && (img.getBitsPerSample() === 8 || (img.getBitsPerSample() || [])[0] === 8);
+    const rs = await img.readRasters({ width: tw, height: th, resampleMethod: 'nearest', samples: rgb ? [0, 1, 2] : [0] });
+    let lon0, lon1, lat0, lat1;
+    if (!crs.inv) { [lon0, lat0, lon1, lat1] = bb; } else {
+      lon0 = lat0 = 1e9; lon1 = lat1 = -1e9;
+      for (let k = 0; k <= 24; k++) { const f = k / 24; [[bb[0] + f * (bb[2] - bb[0]), bb[1]], [bb[0] + f * (bb[2] - bb[0]), bb[3]], [bb[0], bb[1] + f * (bb[3] - bb[1])], [bb[2], bb[1] + f * (bb[3] - bb[1])]].forEach(([x, y]) => { const p = crs.inv(x, y); lon0 = Math.min(lon0, p[0]); lon1 = Math.max(lon1, p[0]); lat0 = Math.min(lat0, p[1]); lat1 = Math.max(lat1, p[1]); }); }
+    }
+    if (!(lon1 > lon0 && lat1 > lat0) || lon0 < -180 || lon1 > 180 || lat0 < -90 || lat1 > 90) throw new Error('geo');
+    const ow = tw, oh = crs.inv ? clamp(Math.round(ow * (lat1 - lat0) / (lon1 - lon0)), 1, 1600) : th, n = ow * oh;
+    const bands = rs.map(b => b), isF = bands[0] instanceof Float32Array || bands[0] instanceof Float64Array;
+    const out = bands.map(b => new (isF ? Float32Array : b.constructor)(n)), valid = new Uint8Array(n);
+    const isND = v => (nd != null && isFinite(nd) && v === nd) || (isF && !isFinite(v));
+    for (let j = 0; j < oh; j++) for (let i = 0; i < ow; i++) {
+      let si;
+      if (!crs.inv) si = j * tw + i; else {
+        const lo = lon0 + (i + .5) / ow * (lon1 - lon0), la = lat1 - (j + .5) / oh * (lat1 - lat0), p = crs.fwd(lo, la);
+        const c = Math.floor((p[0] - bb[0]) / (bb[2] - bb[0]) * tw), r = Math.floor((bb[3] - p[1]) / (bb[3] - bb[1]) * th);
+        if (c < 0 || r < 0 || c >= tw || r >= th) continue; si = r * tw + c;
+      }
+      const v = bands[0][si]; if (isND(v)) continue;
+      valid[j * ow + i] = 1; for (let b = 0; b < out.length; b++) out[b][j * ow + i] = bands[b][si];
+    }
+    const L = { id: 'L' + (++LID), name: safeName(file.name), type: 'raster', visible: true, opacity: .85, bbox: [lon0, lat0, lon1, lat1], ow, oh, data: out[0], valid, rgb: rgb ? out : null, file, tbl: { q: '', sort: null, dir: 1, page: 0 },
+      meta: { orig: W + ' × ' + H + ' pixels', shown: ow + ' × ' + oh + ' pixels (aperçu)', crs: crs.name, res: (() => { try { const r = img.getResolution(); return Math.abs(r[0]).toPrecision(5).replace(/\.?0+$/, '') + ' × ' + Math.abs(r[1]).toPrecision(5).replace(/\.?0+$/, '') + (crs.inv ? ' m' : ' °'); } catch (_) { return '—'; } })(), bands: String(nb), type: isF ? 'décimal' : 'entier', nodata: nd == null ? 'non défini' : String(nd) } };
+    if (!rgb) initClasses(L, isF);
+    paintRaster(L); S.layers.push(L); S.lsel = L.id; layersChanged(true); flyTo(boxTarget(L.bbox)); toast(`Couche « ${L.name} » ajoutée`);
+  } catch (e) {
+    const m = String(e && e.message || e);
+    toast(m === 'geo' ? "Ce GeoTIFF n'est pas géoréférencé." : m.startsWith('crs:') ? 'Projection ' + m.slice(4) + " non prise en charge : reprojetez en EPSG:4326, 3857 ou UTM (326xx/327xx)." : 'GeoTIFF illisible' + (m ? ' : ' + m.slice(0, 80) : ''));
+  }
+}
+function pixHa(L, j) { const dLon = (L.bbox[2] - L.bbox[0]) / L.ow, dLat = (L.bbox[3] - L.bbox[1]) / L.oh, la = L.bbox[3] - (j + .5) * dLat; return dLon * 111.32 * Math.cos(la * Math.PI / 180) * dLat * 110.57 * 100; }
+function initClasses(L, isF) {
+  const cnt = new Map(), ha = new Map(); let mn = Infinity, mx = -Infinity, cat = !isF;
+  for (let j = 0; j < L.oh; j++) { const a = pixHa(L, j); for (let i = 0; i < L.ow; i++) { const k = j * L.ow + i; if (!L.valid[k]) continue; const v = L.data[k]; if (v < mn) mn = v; if (v > mx) mx = v; if (cat) { cnt.set(v, (cnt.get(v) || 0) + 1); ha.set(v, (ha.get(v) || 0) + a); if (cnt.size > 64) cat = false; } } }
+  L.vmin = mn; L.vmax = mx;
+  if (cat && cnt.size) {
+    const vals = [...cnt.keys()].sort((a, b) => a - b), wc = vals.every(v => WC[v] || v === 0);
+    L.mode = 'cat'; L.items = vals.map((v, i) => ({ v, label: wc ? (v === 0 ? 'Sans classe (0)' : WC[v][0]) : 'Classe ' + v, color: wc ? (v === 0 ? '#cccccc' : WC[v][1]) : CATC[i % CATC.length], n: cnt.get(v), ha: ha.get(v) })); L.preset = wc ? 'ESA WorldCover' : null;
+    L.map = new Map(L.items.map(it => [it.v, it]));
+  } else {
+    L.mode = 'cont'; L.ramp = 'vert';
+    const hist = new Uint32Array(256), span = mx - mn || 1; let tot = 0; for (let k = 0; k < L.data.length; k++) if (L.valid[k]) { hist[Math.min(255, Math.floor((L.data[k] - mn) / span * 256))]++; tot++; }
+    let a = 0, lo = mn, hi = mx; for (let b = 0; b < 256; b++) { a += hist[b]; if (a >= tot * .02) { lo = mn + b / 256 * span; break; } } a = 0; for (let b = 0; b < 256; b++) { a += hist[b]; if (a >= tot * .98) { hi = mn + (b + 1) / 256 * span; break; } }
+    L.vmin = +lo.toPrecision(4); L.vmax = +hi.toPrecision(4);
+  }
+}
+function paintRaster(L) {
+  const cv = document.createElement('canvas'); cv.width = L.ow; cv.height = L.oh; const cx = cv.getContext('2d'), im = cx.createImageData(L.ow, L.oh), px = im.data;
+  const lut = L.mode === 'cont' ? rampLut(L.ramp) : null, rgbs = L.mode === 'cat' ? new Map(L.items.map(it => [it.v, hex2rgb(okHex(it.color))])) : null, span = (L.vmax - L.vmin) || 1;
+  for (let k = 0; k < L.valid.length; k++) {
+    if (!L.valid[k]) continue; let c;
+    if (L.rgb) c = [L.rgb[0][k], L.rgb[1][k], L.rgb[2][k]]; else if (lut) c = lut[clamp(Math.round((L.data[k] - L.vmin) / span * 255), 0, 255)]; else c = rgbs.get(L.data[k]);
+    if (!c) continue; px[k * 4] = c[0]; px[k * 4 + 1] = c[1]; px[k * 4 + 2] = c[2]; px[k * 4 + 3] = 255;
+  }
+  cx.putImageData(im, 0, 0); L.canvas = cv; L.url = cv.toDataURL('image/png');
+}
+let paintT = null;
+function repaint(L) { clearTimeout(paintT); paintT = setTimeout(() => { paintRaster(L); buildLayers(); renderLegend(); }, 120); }
+
+/* --- affichage carte et légende --- */
+function buildLayers() {
+  let h = '';
+  S.layers.forEach(L => { if (!L.visible) return; h += L.type === 'raster' ? `<image href="${L.url}" x="${L.bbox[0]}" y="${-L.bbox[3]}" width="${L.bbox[2] - L.bbox[0]}" height="${L.bbox[3] - L.bbox[1]}" preserveAspectRatio="none" opacity="${L.opacity}" style="image-rendering:pixelated;pointer-events:none"/>` : vecSvg(L); });
+  $('#lyr').innerHTML = h; $('#cells').style.display = S.showDemo ? '' : 'none'; buildHL();
+}
+function layerLegendHtml(L) {
+  let h = `<div class="lgsep"><b>${esc(L.name)}</b>`;
+  if (L.type === 'raster') {
+    if (L.rgb) h += '<div class="lg">Image en couleurs</div>';
+    else if (L.mode === 'cat') h += L.items.slice(0, 14).map(it => `<div class="lg"><span class="sw" style="background:${okHex(it.color)}"></span>${esc(it.label)}</div>`).join('') + (L.items.length > 14 ? `<div class="lg">… ${L.items.length - 14} autres classes</div>` : '');
+    else h += `<div class="ramp" style="background:linear-gradient(90deg,${RAMPS[L.ramp].join(',')})"></div><div class="rampl"><span>${esc(nf2.format(L.vmin))}</span><span>${esc(nf2.format(L.vmax))}</span></div>`;
+  } else if (L.cls) h += L.cls.items.slice(0, 14).map(it => `<div class="lg"><span class="sw" style="background:${okHex(it.color)}"></span>${esc(it.label)}</div>`).join('') + (L.cls.items.length > 14 ? `<div class="lg">… ${L.cls.items.length - 14} autres</div>` : '');
+  else h += `<div class="lg"><span class="sw" style="background:${okHex(L.color)}"></span>${L.feats.length} entité${L.feats.length > 1 ? 's' : ''}</div>`;
+  return h + '</div>';
+}
+function layersChanged(rerender) { buildLayers(); renderLegend(); if (rerender && S.tab === 'couches') renderLayersTab(); }
+
+/* --- onglet Couches --- */
+function layersShell() {
+  return `<div class="note">Importez des cartes d'occupation du sol en GeoTIFF, ou des couches vectorielles (GeoJSON, shapefile .zip). Chaque couche a sa légende, ses informations et son téléchargement. Les couches ne sont pas conservées à la fermeture de la page.</div>
+  <div class="card"><h3>Importer une couche</h3><p>GeoTIFF (.tif) en EPSG:4326, 3857 ou UTM. Grand fichier : il est réduit à environ 1 400 pixels pour l'affichage.</p>
+    <input type="file" id="lfile" accept=".tif,.tiff,.zip,.geojson,.json,image/tiff,application/zip,application/json" multiple aria-label="Couches à importer">
+    <label style="display:block;margin-top:8px"><input type="checkbox" id="lshowdemo" ${S.showDemo ? 'checked' : ''}> Afficher les pixels de démonstration des CFCL d'exemple</label></div>
+  <div id="llist"></div><div id="ldet"></div>`;
+}
+function renderLayersTab() {
+  const st = tabBody.scrollTop;
+  if (!$('#llist')) return;
+  $('#llist').innerHTML = S.layers.length ? `<div class="sec" style="margin-top:0">Couches (${S.layers.length})</div>` + S.layers.slice().reverse().map(L => `<div class="card lcard${S.lsel === L.id ? ' on' : ''}"><div class="lrow"><label class="lv"><input type="checkbox" data-lvis="${L.id}" ${L.visible ? 'checked' : ''} aria-label="Afficher ${esc(L.name)}"></label><button type="button" class="lname" data-act="lsel" data-id="${L.id}"><b>${esc(L.name)}</b><small>${L.type === 'raster' ? 'Raster · ' + (L.rgb ? 'image' : L.mode === 'cat' ? L.items.length + ' classes' : 'valeurs continues') : 'Vecteur · ' + L.feats.length + ' entité' + (L.feats.length > 1 ? 's' : '')}</small></button>
+    <span class="btns"><button class="btn" type="button" data-act="lup" data-id="${L.id}" aria-label="Monter la couche">▲</button><button class="btn" type="button" data-act="ldown" data-id="${L.id}" aria-label="Descendre la couche">▼</button><button class="btn" type="button" data-act="lzoom" data-id="${L.id}">Zoom</button><button class="btn" type="button" data-act="ldel" data-id="${L.id}">Retirer</button></span></div>
+    <div class="lop"><label for="op_${L.id}">Opacité</label><input type="range" id="op_${L.id}" min="0.1" max="1" step="0.05" value="${L.opacity}" data-lop="${L.id}"></div></div>`).join('') : '<div class="empty" style="padding:12px">Aucune couche importée.</div>';
+  renderLayerDetail(); tabBody.scrollTop = st;
+}
+function renderLayerDetail() {
+  const box = $('#ldet'); if (!box) return; const L = layerById(S.lsel); if (!L) { box.innerHTML = ''; return; }
+  const bbox = L.bbox.map(v => v.toFixed(4).replace('.', ',')).join(' ; ');
+  if (L.type === 'vector') {
+    const geo = { P: 'polygones', L: 'lignes', T: 'points' }, kinds = [...new Set(L.feats.map(f => geo[f.t]))].join(', ');
+    box.innerHTML = `<div class="card"><h3>${esc(L.name)} <span class="badge">Vecteur</span></h3>
+      <div class="tbl"><table style="min-width:0"><tbody><tr><td>Entités</td><td>${L.feats.length}</td></tr><tr><td>Géométrie</td><td style="white-space:normal">${esc(kinds)}</td></tr><tr><td>Champs</td><td>${L.fields.length}</td></tr><tr><td>Emprise (O S E N)</td><td style="white-space:normal">${bbox}</td></tr></tbody></table></div>
+      <div class="kv" style="margin-top:10px"><div><label class="f" for="lcol">Couleur unique</label><input type="color" id="lcol" value="${okHex(L.color)}" data-lcolor="${L.id}" style="width:100%;height:36px;padding:2px"></div>
+      <div><label class="f" for="lfield">Légende selon le champ</label><select id="lfield" data-lfield="${L.id}"><option value="">Aucun (couleur unique)</option>${L.fields.map(f => `<option${L.cls && L.cls.field === f ? ' selected' : ''}>${esc(f)}</option>`).join('')}</select></div></div>
+      <div id="clsbox">${vecClassEditor(L)}</div>
+      <div class="btns"><button class="btn pri" type="button" data-act="lzoom" data-id="${L.id}">Zoomer</button><button class="btn" type="button" data-act="dlgeo" data-id="${L.id}">Télécharger (GeoJSON)</button><button class="btn" type="button" data-act="dlcsv" data-id="${L.id}">Télécharger la table (CSV)</button></div></div>
+    <div class="card"><h3>Table d'attributs</h3><label class="f" for="tq">Rechercher dans la table</label><input type="search" id="tq" data-tq="${L.id}" value="${esc(L.tbl.q)}" placeholder="Une valeur, un nom…"><div id="tblbox" style="margin-top:8px"></div></div>`;
+    renderTable(L);
+  } else {
+    const m = L.meta;
+    box.innerHTML = `<div class="card"><h3>${esc(L.name)} <span class="badge">GeoTIFF</span></h3>
+      <div class="tbl"><table style="min-width:0"><tbody>${[['Dimensions', m.orig], ['Affichage', m.shown], ['Projection', m.crs], ['Résolution', m.res], ['Bandes', m.bands], ['Type de valeurs', m.type], ['Valeur sans donnée', m.nodata], ['Emprise (O S E N)', bbox]].map(r => `<tr><td>${r[0]}</td><td style="white-space:normal;text-align:left">${esc(r[1])}</td></tr>`).join('')}</tbody></table></div>
+      <div class="btns"><button class="btn pri" type="button" data-act="lzoom" data-id="${L.id}">Zoomer</button><button class="btn" type="button" data-act="dlpng" data-id="${L.id}">Télécharger l'image (PNG)</button><button class="btn" type="button" data-act="dltif" data-id="${L.id}">Télécharger le GeoTIFF</button>${L.rgb ? '' : `<button class="btn" type="button" data-act="dlcsv" data-id="${L.id}">Télécharger la légende (CSV)</button>`}</div></div>
+    <div class="card"><h3>Légende et table d'attributs</h3>${rasterLegendEditor(L)}</div>`;
+  }
+}
+function vecClassEditor(L) { return L.cls ? `<div class="sec">Classes</div>` + L.cls.items.map((it, k) => `<div class="cle"><input type="color" value="${okHex(it.color)}" data-cc="${L.id}|${k}" aria-label="Couleur de ${esc(it.v)}"><input type="text" value="${esc(it.label)}" data-cl="${L.id}|${k}" aria-label="Libellé de ${esc(it.v)}"></div>`).join('') : ''; }
+function rasterLegendEditor(L) {
+  if (L.rgb) return '<p class="sub">Image à trois bandes affichée telle quelle. Pas de classes à décrire.</p>';
+  if (L.mode === 'cont') return `<p class="sub">Valeurs continues. Réglez la palette et les bornes de l'affichage.</p><div class="kv"><div><label class="f" for="rmp">Palette</label><select id="rmp" data-lramp="${L.id}">${Object.keys(RAMPS).map(k => `<option value="${k}"${L.ramp === k ? ' selected' : ''}>${RAMPN[k]}</option>`).join('')}</select></div><div></div>
+    <div><label class="f" for="vmin">Valeur minimale</label><input type="text" id="vmin" inputmode="decimal" value="${L.vmin}" data-vmin="${L.id}"></div><div><label class="f" for="vmax">Valeur maximale</label><input type="text" id="vmax" inputmode="decimal" value="${L.vmax}" data-vmax="${L.id}"></div></div>
+    <div class="ramp" style="background:linear-gradient(90deg,${RAMPS[L.ramp].join(',')});margin-top:10px"></div><div class="rampl"><span>${esc(nf2.format(L.vmin))}</span><span>${esc(nf2.format(L.vmax))}</span></div>`;
+  const tot = L.items.reduce((a, b) => a + b.ha, 0);
+  return `<p class="sub">${L.preset ? 'Classes reconnues : ' + L.preset + '. ' : ''}Superficies estimées à partir de l'aperçu affiché (${esc(L.meta.shown)}). Libellés et couleurs modifiables.</p>
+  <div class="tbl"><table style="min-width:420px"><thead><tr><th>Classe</th><th>Valeur</th><th>Superficie (ha)</th><th>%</th></tr></thead><tbody>${L.items.map((it, k) => `<tr><td style="white-space:normal"><span class="cle"><input type="color" value="${okHex(it.color)}" data-cc="${L.id}|${k}" aria-label="Couleur de la classe ${it.v}"><input type="text" value="${esc(it.label)}" data-cl="${L.id}|${k}" aria-label="Libellé de la classe ${it.v}"></span></td><td>${it.v}</td><td>${nf0.format(it.ha)}</td><td>${nf1.format(it.ha / tot * 100)}</td></tr>`).join('')}</tbody></table></div>`;
+}
+function tblRows(L) {
+  const q = L.tbl.q.trim().toLowerCase(); let rows = L.feats.map((f, i) => ({ f, i }));
+  if (q) rows = rows.filter(r => L.fields.some(k => String(r.f.p[k] == null ? '' : r.f.p[k]).toLowerCase().includes(q)));
+  const s = L.tbl.sort; if (s) rows.sort((a, b) => { const x = a.f.p[s], y = b.f.p[s]; const nx = parseFloat(x), ny = parseFloat(y); const c = isFinite(nx) && isFinite(ny) && String(nx) === String(x).trim() && String(ny) === String(y).trim() ? nx - ny : String(x == null ? '' : x).localeCompare(String(y == null ? '' : y), 'fr'); return c * L.tbl.dir; });
+  return rows;
+}
+function renderTable(L) {
+  const box = $('#tblbox'); if (!box) return; const rows = tblRows(L), per = 40, pages = Math.max(1, Math.ceil(rows.length / per)); L.tbl.page = clamp(L.tbl.page, 0, pages - 1);
+  const cols = L.fields.slice(0, 12), sl = rows.slice(L.tbl.page * per, (L.tbl.page + 1) * per);
+  box.innerHTML = `<p class="sub">${rows.length} ligne${rows.length > 1 ? 's' : ''}${L.fields.length > 12 ? ' · 12 premiers champs sur ' + L.fields.length + ' (le CSV les contient tous)' : ''}. Cliquez sur une ligne pour la repérer sur la carte.</p>
+  ${cols.length ? `<div class="tbl" style="max-height:340px;overflow:auto"><table><thead><tr>${cols.map(c => `<th><button type="button" class="thb" data-act="tsort" data-id="${L.id}" data-f="${esc(c)}">${esc(c)}${L.tbl.sort === c ? (L.tbl.dir > 0 ? ' ▲' : ' ▼') : ''}</button></th>`).join('')}</tr></thead><tbody>${sl.map(r => `<tr class="trow${S.hl && S.hl.lid === L.id && S.hl.i === r.i ? ' on' : ''}" data-act="trow" data-id="${L.id}" data-i="${r.i}">${cols.map(c => `<td>${esc(r.f.p[c] == null ? '' : typeof r.f.p[c] === 'object' ? JSON.stringify(r.f.p[c]) : r.f.p[c]).slice(0, 80)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>` : '<div class="empty" style="padding:10px">Cette couche n\'a pas de champs attributaires.</div>'}
+  <div class="btns"><button class="btn" type="button" data-act="tpage" data-id="${L.id}" data-d="-1"${L.tbl.page ? '' : ' disabled'}>Précédent</button><span class="sub" style="align-self:center;margin:0">Page ${L.tbl.page + 1} sur ${pages}</span><button class="btn" type="button" data-act="tpage" data-id="${L.id}" data-d="1"${L.tbl.page < pages - 1 ? '' : ' disabled'}>Suivant</button></div>`;
+}
+function vecCsv(L) { let t = L.fields.map(csvEsc).join(';') + '\n'; L.feats.forEach(f => { t += L.fields.map(k => csvEsc(f.p[k])).join(';') + '\n'; }); return t; }
+function vecGeo(L) { return JSON.stringify({ type: 'FeatureCollection', features: L.feats.map(f => ({ type: 'Feature', properties: f.p, geometry: f.t === 'P' ? { type: 'MultiPolygon', coordinates: f.g } : f.t === 'L' ? { type: 'MultiLineString', coordinates: f.g } : { type: 'MultiPoint', coordinates: f.g } })) }); }
+function rasCsv(L) { let t = 'valeur;libelle;couleur;pixels_apercu;superficie_ha;pourcentage\n'; const tot = L.items.reduce((a, b) => a + b.ha, 0); L.items.forEach(it => { t += [it.v, csvEsc(it.label), it.color, it.n, Math.round(it.ha), (it.ha / tot * 100).toFixed(2)].join(';') + '\n'; }); return t; }
+function selectFeat(lid, i) { const L = layerById(lid); if (!L) return; S.lsel = lid; S.hl = { lid, i }; L.tbl.q = ''; L.tbl.page = Math.floor(tblRows(L).findIndex(r => r.i === i) / 40) || 0; buildHL(); if (S.tab !== 'couches') setTab('couches'); else renderLayersTab(); const el = tabBody.querySelector('tr.on'); if (el) el.scrollIntoView({ block: 'nearest' }); }
+
+/* --- événements --- */
+document.addEventListener('change', e => {
+  const t = e.target;
+  if (t.id === 'lfile') { [...t.files].forEach(f => { const n = f.name.toLowerCase(); if (/\.tiff?$/.test(n)) addRaster(f); else if (/\.(zip|geojson|json)$/.test(n)) readGeoFile(f, txt => addVector(f.name, txt)); else toast('Format non pris en charge : ' + f.name); }); t.value = ''; return; }
+  if (t.id === 'lshowdemo') { S.showDemo = t.checked; buildLayers(); return; }
+  if (t.dataset.lvis) { const L = layerById(t.dataset.lvis); L.visible = t.checked; layersChanged(false); }
+  else if (t.dataset.lfield !== undefined && t.dataset.lfield) { const L = layerById(t.dataset.lfield); classifyBy(L, t.value); layersChanged(false); const b = $('#clsbox'); if (b) b.innerHTML = vecClassEditor(L); if (!L.cls && t.value) t.value = ''; }
+  else if (t.dataset.lramp) { const L = layerById(t.dataset.lramp); L.ramp = t.value; renderLayerDetail(); repaint(L); }
+  else if (t.dataset.vmin || t.dataset.vmax) { const L = layerById(t.dataset.vmin || t.dataset.vmax), v = parseFloat(t.value.replace(',', '.')); if (isFinite(v)) { if (t.dataset.vmin) L.vmin = v; else L.vmax = v; } renderLayerDetail(); repaint(L); }
+});
+document.addEventListener('input', e => {
+  const t = e.target;
+  if (t.dataset.lop) { const L = layerById(t.dataset.lop); L.opacity = +t.value; buildLayers(); }
+  else if (t.dataset.lcolor) { const L = layerById(t.dataset.lcolor); L.color = t.value; if (!L.cls) { buildLayers(); renderLegend(); } }
+  else if (t.dataset.cc) { const [id, k] = t.dataset.cc.split('|'), L = layerById(id); (L.type === 'raster' ? L.items : L.cls.items)[+k].color = t.value; if (L.type === 'raster') repaint(L); else { buildLayers(); renderLegend(); } }
+  else if (t.dataset.cl) { const [id, k] = t.dataset.cl.split('|'), L = layerById(id); (L.type === 'raster' ? L.items : L.cls.items)[+k].label = t.value; renderLegend(); }
+  else if (t.dataset.tq) { const L = layerById(t.dataset.tq); L.tbl.q = t.value; L.tbl.page = 0; renderTable(L); }
+});
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-act]'); if (!b) return; const a = b.dataset.act, L = layerById(b.dataset.id);
+  if (a === 'lsel') { S.lsel = b.dataset.id; renderLayersTab(); }
+  else if (a === 'lzoom' && L) flyTo(boxTarget(L.bbox));
+  else if (a === 'ldel' && L) { S.layers = S.layers.filter(x => x !== L); if (S.lsel === L.id) S.lsel = S.layers.length ? S.layers[S.layers.length - 1].id : null; if (S.hl && S.hl.lid === L.id) S.hl = null; layersChanged(true); }
+  else if ((a === 'lup' || a === 'ldown') && L) { const i = S.layers.indexOf(L), j = a === 'lup' ? i + 1 : i - 1; if (j >= 0 && j < S.layers.length) { S.layers.splice(i, 1); S.layers.splice(j, 0, L); layersChanged(true); } }
+  else if (a === 'dlgeo' && L) saveFile(L.name + '.json', vecGeo(L));
+  else if (a === 'dlcsv' && L) saveFile(L.name + '.csv', '﻿' + (L.type === 'vector' ? vecCsv(L) : rasCsv(L)));
+  else if (a === 'dlpng' && L) L.canvas.toBlob(bl => bl ? saveFile(L.name + '.png', bl) : toast('Image indisponible'), 'image/png');
+  else if (a === 'dltif' && L) saveFile(L.name + '.tif', L.file);
+  else if (a === 'tsort' && L) { const f = b.dataset.f; if (L.tbl.sort === f) L.tbl.dir *= -1; else { L.tbl.sort = f; L.tbl.dir = 1; } renderTable(L); }
+  else if (a === 'tpage' && L) { L.tbl.page += +b.dataset.d; renderTable(L); }
+  else if (a === 'trow' && L) { S.hl = { lid: L.id, i: +b.dataset.i }; buildHL(); renderTable(L); flyTo(boxTarget(L.feats[+b.dataset.i].bb.map((v, k) => k < 2 ? v - .002 : v + .002))); }
+});
+function layerHover(e, wx, wy) {
+  let out = '';
+  const lft = e.target.closest && e.target.closest('[data-lf]');
+  if (lft) { const LL = layerById(lft.dataset.lf), f = LL && LL.feats[+lft.dataset.i]; if (f) out += `<b>${esc(LL.name)}</b>` + LL.fields.slice(0, 4).map(k => esc(k) + ' : ' + esc(String(f.p[k] == null ? '' : f.p[k]).slice(0, 40))).join('<br>'); }
+  for (let k = S.layers.length - 1; k >= 0; k--) {
+    const R = S.layers[k]; if (R.type !== 'raster' || !R.visible) continue; const lat = -wy;
+    if (wx < R.bbox[0] || wx > R.bbox[2] || lat < R.bbox[1] || lat > R.bbox[3]) continue;
+    const ci = Math.floor((wx - R.bbox[0]) / (R.bbox[2] - R.bbox[0]) * R.ow), rj = Math.floor((R.bbox[3] - lat) / (R.bbox[3] - R.bbox[1]) * R.oh), idx = rj * R.ow + ci;
+    if (!R.valid[idx]) continue; const v = R.data[idx], it = R.map && R.map.get(v);
+    out += (out ? '<br>' : '') + `<b>${esc(R.name)}</b>` + (R.rgb ? 'Pixel en couleurs' : it ? esc(it.label) + ' (' + v + ')' : 'Valeur : ' + nf2.format(v)); break;
+  }
+  return out;
+}
+
+function demoCard() {
+  if (!DEMOALL.length) return '';
+  const on = CF.length > 0, n = DEMOALL.length;
+  return `<div class="card"><h3>CFCL d'exemple</h3><p>${on ? CF.length + ' CFCL fictives sur ' + n + " sont affichées pour montrer le fonctionnement. Vous pouvez en retirer une à la fois avec la croix de la liste." : "Les CFCL d'exemple sont masquées."}</p>
+    <div class="btns" style="margin:0">${on ? '<button class="btn" type="button" data-act="demooff">Retirer</button>' : '<button class="btn pri" type="button" data-act="demoon">Remettre</button>'}<button class="btn" type="button" data-act="demoperm">Retirer définitivement</button></div>
+    <div id="permbox" hidden style="margin-top:10px;border-top:1px solid var(--line);padding-top:10px"><p style="margin:0 0 8px;color:var(--fg)">Les CFCL d'exemple seront supprimées de cet appareil et ne pourront plus être remises. Vos propres CFCL ne sont pas touchées.</p><div class="btns" style="margin:0"><button class="btn pri" type="button" data-act="demopermok">Oui, retirer définitivement</button><button class="btn" type="button" data-act="demopermno">Annuler</button></div></div>
+    ${(() => { if (S.nodemo) return ''; const hid = DEMOALL.filter(c => S.demoHidden.includes(c.id) && !S.demoGone.includes(c.id)), gone = DEMOALL.filter(c => S.demoGone.includes(c.id));
+      const row = (c, act1, l1, act2, l2) => `<div class="fl"><span><b>${esc(c.name)}</b><small>${esc(c.prov)}</small></span><span class="btns"><button class="btn" type="button" data-act="${act1}" data-id="${esc(c.id)}">${l1}</button>${act2 ? `<button class="btn" type="button" data-act="${act2}" data-id="${esc(c.id)}">${l2}</button>` : ''}</span></div>`;
+      return (hid.length ? '<div class="sec" style="margin-top:12px">Masquées (' + hid.length + ')</div>' + hid.map(c => row(c, 'demoshow', 'Remettre', 'demodel', 'Supprimer')).join('') : '') + (gone.length ? '<div class="sec" style="margin-top:12px">Supprimées (' + gone.length + ')</div>' + gone.map(c => row(c, 'demorestore', 'Restaurer')).join('') : ''); })()}
+    <p style="margin:8px 0 0;font-size:12px">Retirer ou remettre, tout d'un coup ou une par une, se fait à volonté. Le retrait définitif est mémorisé sur cet appareil.</p></div>`;
+}
+function toggleDemo(on) {
+  S.nodemo = !on; if (on) { S.demoHidden = []; S.demoGone = []; S.cmp = ['DEMO-03', 'DEMO-11', 'DEMO-04'].filter(id => DEMOALL.some(c => c.id === id)); } else S.cmp = [];
+  rebuildCF(); flyTo(fitAll()); afterDemo(on ? "CFCL d'exemple remises" : "CFCL d'exemple retirées");
+}
+function demoPerm() {
+  S.nodemo = 'perm'; CF.length = 0; DEMOALL.length = 0; S.cmp = []; if (S.sel && !byId(S.sel)) S.sel = null;
+  persist(); updateDemoUi(); flyTo(fitAll()); setTab(S.tab === 'detail' ? 'list' : S.tab); schedule(true); toast("CFCL d'exemple retirées définitivement");
+}
+function updateDemoUi() { $('.ctl.tl').hidden = !CF.length; $('#demopill').hidden = !CF.length; }
+function rebuildCF() { CF.length = 0; if (!S.nodemo) DEMOALL.filter(c => !S.demoHidden.includes(c.id) && !S.demoGone.includes(c.id)).forEach(c => CF.push(c)); }
+function afterDemo(msg) {
+  S.cmp = S.cmp.filter(id => byId(id)); if (S.sel && !byId(S.sel)) S.sel = null; if (S.hl && !layerById(S.hl.lid)) S.hl = null;
+  persist(); updateDemoUi(); setTab(S.tab === 'detail' && !S.sel ? 'list' : S.tab); schedule(true); toast(msg);
+}
+function demoOne(id, mode) {
+  if (mode === 'hide') { if (!S.demoHidden.includes(id)) S.demoHidden.push(id); }
+  else if (mode === 'show') S.demoHidden = S.demoHidden.filter(x => x !== id);
+  else if (mode === 'restore') S.demoGone = S.demoGone.filter(x => x !== id);
+  else { S.demoHidden = S.demoHidden.filter(x => x !== id); if (!S.demoGone.includes(id)) S.demoGone.push(id); }
+  rebuildCF(); afterDemo(mode === 'hide' ? "CFCL d'exemple retirée" : mode === 'show' || mode === 'restore' ? "CFCL d'exemple remise" : "CFCL d'exemple supprimée (restaurable)");
+}
+function toggleDemo_old(on) {
+  S.nodemo = !on; CF.length = 0; if (on) { CF.push(...DEMOALL); S.cmp = ['DEMO-03', 'DEMO-11', 'DEMO-04']; } else { S.cmp = []; }
+  if (S.sel && !byId(S.sel)) S.sel = null; if (S.hl && !layerById(S.hl.lid)) S.hl = null;
+  persist(); updateDemoUi(); flyTo(fitAll()); setTab(S.tab === 'detail' ? 'list' : S.tab); schedule(true);
+  toast(on ? "CFCL d'exemple remises" : "CFCL d'exemple retirées");
+}
+/* ---------- Fonds de carte (tuiles) ---------- */
+const BMAPS = {
+  osm: { u: (z, x, y) => `https://tile.openstreetmap.org/${z}/${x}/${y}.png`, a: '© Contributeurs OpenStreetMap', maxz: 19 },
+  sat: { u: (z, x, y) => `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${y}/${x}`, a: 'Imagerie © Esri, Maxar, Earthstar Geographics et la communauté GIS', maxz: 18 }
+};
+const TILES = new Map(); let tileOk = 0, tileErr = 0, tileWarned = false;
+try { S.basemap = localStorage.getItem('obs-basemap') || 'none'; } catch (_) { S.basemap = 'none'; }
+if (!BMAPS[S.basemap]) S.basemap = 'none';
+function renderTiles() {
+  const bm = BMAPS[S.basemap], tg = $('#tiles'); wrap.classList.toggle('hasbase', !!bm);
+  if (!bm) { tg.innerHTML = ''; TILES.clear(); $('#attr').hidden = true; return; }
+  const W = wrap.clientWidth, H = wrap.clientHeight; if (!W || !H) return; const dpp = V.dpp;
+  const lonA = V.cx - W * dpp / 2, lonB = V.cx + W * dpp / 2, latT = clamp(-(V.cy - H * dpp / 2), -85, 85), latB = clamp(-(V.cy + H * dpp / 2), -85, 85);
+  let z = clamp(Math.round(Math.log2(360 / (256 * dpp))), 2, bm.maxz), n, x0, x1, y0, y1;
+  const tx = (lon, n) => Math.floor((lon + 180) / 360 * n), ty = (lat, n) => { const r = lat * Math.PI / 180; return Math.floor((1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2 * n); };
+  for (;;) { n = 2 ** z; x0 = clamp(tx(lonA, n), 0, n - 1); x1 = clamp(tx(lonB, n), 0, n - 1); y0 = clamp(ty(latT, n), 0, n - 1); y1 = clamp(ty(latB, n), 0, n - 1); if ((x1 - x0 + 1) * (y1 - y0 + 1) <= 90 || z <= 2) break; z--; }
+  const want = new Set(), lat = y => Math.atan(Math.sinh(Math.PI * (1 - 2 * y / n))) * 180 / Math.PI;
+  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+    const key = S.basemap + '/' + z + '/' + x + '/' + y; want.add(key); if (TILES.has(key)) continue;
+    const l0 = x / n * 360 - 180, l1 = (x + 1) / n * 360 - 180, a = lat(y), b = lat(y + 1), el = document.createElementNS('http://www.w3.org/2000/svg', 'image');
+    el.setAttribute('x', l0); el.setAttribute('y', -a); el.setAttribute('width', (l1 - l0) * 1.003); el.setAttribute('height', (a - b) * 1.003); el.setAttribute('preserveAspectRatio', 'none'); el.style.pointerEvents = 'none';
+    el.addEventListener('load', () => { tileOk++; }); el.addEventListener('error', () => { tileErr++; if (tileErr >= 6 && !tileOk && !tileWarned) { tileWarned = true; const nt = $('#bmnote'); if (nt) nt.textContent = "Les images n'ont pas pu se charger dans cet affichage (accès internet bloqué). Elles s'affichent sur votre site hébergé."; toast("Fond de carte indisponible dans cet affichage"); } });
+    el.setAttribute('href', bm.u(z, x, y)); tg.appendChild(el); TILES.set(key, el);
+  }
+  for (const [k, el] of TILES) if (!want.has(k)) { el.remove(); TILES.delete(k); }
+  const at = $('#attr'); at.textContent = bm.a; at.hidden = false;
+}
+function setBasemap(k) { S.basemap = k; try { localStorage.setItem('obs-basemap', k); } catch (_) {} tileOk = tileErr = 0; tileWarned = false; $('#tiles').innerHTML = ''; TILES.clear(); renderTiles(); }
+$('#bmbtn').onclick = () => { const m = $('#bmmenu'); m.hidden = !m.hidden; $('#bmbtn').setAttribute('aria-expanded', String(!m.hidden)); document.querySelectorAll('#bmmenu input').forEach(i => { i.checked = i.value === S.basemap; }); };
+$('#bmmenu').addEventListener('change', e => { if (e.target.name === 'bm') { setBasemap(e.target.value); $('#bmmenu').hidden = true; $('#bmbtn').setAttribute('aria-expanded', 'false'); } });
+/* ---------- Actions du panneau ---------- */
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-act]'); if (!b) return; const a = b.dataset.act;
+  if (a === 'select') selectCfcl(b.dataset.id, true);
+  else if (a === 'zoom') { const c = byId(S.sel); if (c) flyTo(targetFor(c)); }
+  else if (a === 'copyone') { const c = byId(S.sel), t = c ? oneCsv(c) : ''; if (t) copyText(t); }
+  else if (a === 'tocmp') { if (S.sel && !S.cmp.includes(S.sel)) S.cmp = [S.sel, S.cmp[0] || '', S.cmp[1] || '']; else if (S.sel) S.cmp = [S.sel].concat(S.cmp.filter(x => x && x !== S.sel)).slice(0, 3); setTab('compare'); }
+  else if (a === 'demoone') demoOne(b.dataset.id, 'hide');
+  else if (a === 'demoshow') demoOne(b.dataset.id, 'show');
+  else if (a === 'demodel') demoOne(b.dataset.id, 'del');
+  else if (a === 'demorestore') demoOne(b.dataset.id, 'restore');
+  else if (a === 'demooff') toggleDemo(false);
+  else if (a === 'demoon') toggleDemo(true);
+  else if (a === 'demoperm') { const bx = $('#permbox'); if (bx) bx.hidden = false; }
+  else if (a === 'demopermno') { const bx = $('#permbox'); if (bx) bx.hidden = true; }
+  else if (a === 'demopermok') demoPerm();
+  else if (a === 'fdraw') startDraw();
+  else if (a === 'ffinish') finishDraw();
+  else if (a === 'fundo') { S.draft.pts.pop(); S.draft.closed = false; S.draft.polys = null; drawBarUpdate(); fillAuto(); updateView(); }
+  else if (a === 'fcancel') { S.drawing = false; S.draft.pts = []; S.draft.polys = null; drawBarUpdate(); fillAuto(); updateView(); }
+  else if (a === 'fnew') { resetDraft(); setTab('fiche'); }
+  else if (a === 'fsave') saveFiche();
+  else if (a === 'fedit') { const c = byId(b.dataset.id); if (c) { S.drawing = false; S.draft = { polys: c.polys, pts: [], closed: false, editId: c.id }; S.sel = c.id; setTab('fiche'); flyTo(targetFor(c)); schedule(true); } }
+  else if (a === 'fsee') selectCfcl(b.dataset.id, true);
+  else if (a === 'fdel') { const id = b.dataset.id; S.user = S.user.filter(c => c.id !== id); delete S.ext[id]; if (S.sel === id) S.sel = null; if (S.draft.editId === id) resetDraft(); persist(); toast('Fiche retirée'); setTab('fiche'); schedule(true); }
+  else if (a === 'fexpcsv') { const t = fichesCsv(); $('#fexp').value = t; copyText(t, $('#fexp')); }
+  else if (a === 'fexpjson') { const t = JSON.stringify(S.user.map(c => ({ id: c.id, nom: c.name, props: c.props || {}, geometry: { type: 'MultiPolygon', coordinates: c.polys } })), null, 1); $('#fexp').value = t; copyText(t, $('#fexp')); }
+  else if (a === 'baseres') { BASE = BASEGEO; drawBase(); updateView(); toast('Fond de carte rétabli'); }
+  else if (a === 'copyembed') copyText($('#embcode').value, $('#embcode'));
+  else if (a === 'copylink') copyText($('#embl').value, $('#embl'));
+  else if (a === 'addgeo') { const t = $('#gtxt').value.trim(); if (!t) toast('Collez un GeoJSON ou choisissez un fichier'); else addGeo(t); }
+  else if (a === 'samplegeo') { $('#gtxt').value = JSON.stringify(SAMPLE_GEO, null, 1); toast('Exemple chargé : cliquez sur Ajouter à la carte'); }
+  else if (a === 'cleargeo') { S.user.forEach(c => delete S.ext[c.id]); S.user = []; if (S.sel && !byId(S.sel)) S.sel = null; persist(); toast('Limites importées retirées'); schedule(true); }
+  else if (a === 'addcsv') { const t = $('#ctxt').value.trim(); if (!t) log('Collez un CSV ou choisissez un fichier.'); else addCsv(t); }
+  else if (a === 'samplecsv') { $('#ctxt').value = sampleCsv(); log('Exemple chargé. Ajoutez d\'abord la limite exemple (GeoJSON), puis cliquez sur Appliquer.'); }
+  else if (a === 'expcsv') { const t = csvAll(); $('#expout').value = t; copyText(t, $('#expout')); }
+  else if (a === 'expgeo') { const t = geoAll(); $('#expout').value = t; copyText(t, $('#expout')); }
+});
+
+/* ---------- Démarrage ---------- */
+window.addEventListener('hashchange', () => { if (readHash()) { setTab(S.tab); const c = S.sel && byId(S.sel); flyTo(c ? targetFor(c) : fitAll(), 0); schedule(true); } });
+restore(); drawBase(); updateDemoUi();
+const had = readHash();
+setTab(had && S.sel ? 'detail' : 'list');
+Object.assign(V, fitAll());
+requestAnimationFrame(() => {
+  Object.assign(V, S.sel ? targetFor(byId(S.sel)) : fitAll());
+  buildCells(); updateView(); renderLegend(); refreshPanel();
+});
+})();
 </script>
-</body>
-</html>
