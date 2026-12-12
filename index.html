@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Système national de surveillance forestière des CFCL — RDC</title>
+<meta name="claude:search" content="Prototype d’application web de surveillance forestière nationale centrée sur les concessions forestières communautaires. Navigation entre accueil, tableau de bord, carte, catalogue, fiches, suivi temporel, comparaison et administration, avec import CSV local. Interface verte et sobre, de type plateforme de veille environnementale.">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--bg:#f5f7f5;--surf:#fff;--txt:#1d2a22;--mut:#5c6b62;--line:#dfe6e1;--pri:#1f5e3b;--pri2:#2f7d52;--acc:#e8f2ec;--warn:#9a5b00;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1612;--surf:#18221c;--txt:#e3ebe6;--mut:#9aaba1;--line:#2a3830;--pri:#5fb585;--pri2:#7cc79c;--acc:#1f2e25;--warn:#e0a94a;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f1612;--surf:#18221c;--txt:#e3ebe6;--mut:#9aaba1;--line:#2a3830;--pri:#5fb585;--pri2:#7cc79c;--acc:#1f2e25;--warn:#e0a94a;color-scheme:dark}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;font-family:Inter,system-ui,sans-serif;background:var(--bg);color:var(--txt);font-size:15px;line-height:1.5}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--surf)}
+header{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--surf);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:16px;padding:10px 20px;flex-wrap:wrap}
+.brand{font-weight:700;color:var(--pri)}nav{display:flex;gap:4px;flex-wrap:wrap}
+nav a{color:var(--mut);text-decoration:none;padding:6px 10px;border-radius:6px;font-size:14px}nav a.on,nav a:hover{background:var(--acc);color:var(--pri)}
+main{max-width:1200px;margin:0 auto;padding:24px 20px}h1{font-size:26px;margin:0 0 6px}h2{font-size:18px;margin:0 0 12px}
+.mut{color:var(--mut)}.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+.card{background:var(--surf);border:1px solid var(--line);border-radius:10px;padding:16px}
+.kpi b{display:block;font-size:22px;color:var(--pri)}.kpi .na{font-size:14px;color:var(--warn);font-weight:600}
+.btn{display:inline-block;background:var(--pri);color:#fff;border:0;border-radius:6px;padding:8px 14px;cursor:pointer;text-decoration:none;font:inherit}
+.btn.sec{background:var(--acc);color:var(--pri)}
+.map{height:60vh;min-height:320px;border-radius:10px;border:1px solid var(--line);background:repeating-linear-gradient(45deg,var(--acc),var(--acc) 12px,var(--surf) 12px,var(--surf) 24px);display:flex;align-items:center;justify-content:center;text-align:center;padding:20px}
+.split{display:grid;gap:14px;grid-template-columns:260px 1fr}@media(max-width:760px){.split{grid-template-columns:1fr}}
+label{display:block;font-size:13px;color:var(--mut);margin:8px 0 2px}input,select{width:100%;padding:7px;border:1px solid var(--line);border-radius:6px;background:var(--surf);color:var(--txt);font:inherit}
+.tw{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line)}th{cursor:pointer;color:var(--mut)}tbody tr{cursor:pointer}tbody tr:hover{background:var(--acc)}
+.empty{padding:28px;text-align:center;color:var(--mut)}.badge{font-size:12px;background:var(--acc);color:var(--pri);padding:2px 8px;border-radius:99px}
+.note{border-left:3px solid var(--warn);padding:8px 12px;background:var(--surf);font-size:14px;margin:12px 0}
+.view{display:none}.view.on{display:block}
+</style>
+</head>
+<body>
+<header><span class="brand">🌳 SNSF-CFCL · RDC</span><nav id="nav"></nav></header>
+<main>
+<section class="view" id="v-accueil">
+ <h1>Système national de surveillance forestière des CFCL — RDC</h1>
+ <p class="mut">Surveillance de la couverture forestière nationale et suivi-évaluation des Concessions forestières des communautés locales, depuis leur attribution.</p>
+ <div class="note">Prototype de phase 1 : structure, navigation et design. Aucune donnée réelle n’est encore chargée ; aucun résultat forestier n’est affiché.</div>
+ <div class="grid">
+  <a class="card" href="#tableau" style="text-decoration:none;color:inherit"><h2>Tableau de bord</h2><span class="mut">Indicateurs nationaux</span></a>
+  <a class="card" href="#carte" style="text-decoration:none;color:inherit"><h2>Carte interactive</h2><span class="mut">Forêts, pertes, CFCL</span></a>
+  <a class="card" href="#catalogue" style="text-decoration:none;color:inherit"><h2>Catalogue des CFCL</h2><span class="mut">Recherche et fiches</span></a>
+  <a class="card" href="#comparaison" style="text-decoration:none;color:inherit"><h2>Analyses forestières</h2><span class="mut">Comparaison selon le PSG</span></a>
+ </div>
+</section>
+<section class="view" id="v-tableau"><h1>Tableau de bord national</h1><p class="mut">Valeurs calculées à partir des données chargées uniquement.</p><div class="grid" id="kpis"></div></section>
+<section class="view" id="v-carte"><h1>Carte interactive nationale</h1>
+ <div class="split"><div class="card"><h2>Couches</h2><div id="layers"></div><h2 style="margin-top:14px">Légende</h2><p class="mut">Aucune couche chargée.</p></div>
+ <div class="map"><div><b>Moteur cartographique à intégrer en phase 2</b><br><span class="mut">Fond de carte, limites administratives, CFCL et rasters forestiers à connecter.</span></div></div></div>
+</section>
+<section class="view" id="v-catalogue"><h1>Catalogue des CFCL</h1>
+ <div class="card"><div class="grid"><div><label>Recherche</label><input id="q" placeholder="Nom de la CFCL"></div><div><label>Province</label><select id="fp"><option value="">Toutes</option></select></div><div><label>Statut du PSG</label><select id="fs"><option value="">Tous</option></select></div></div></div>
+ <div class="card tw" style="margin-top:14px"><table><thead><tr><th data-k="nom">Nom</th><th data-k="province">Province</th><th data-k="territoire">Territoire</th><th data-k="superficie_ha">Superficie (ha)</th><th data-k="annee_attribution">Année d’attribution</th><th data-k="statut_attribution">Statut</th><th data-k="statut_psg">PSG</th></tr></thead><tbody id="tb"></tbody></table><div id="tbe" class="empty"></div></div>
+</section>
+<section class="view" id="v-fiche"><h1>Fiche CFCL</h1><div id="fiche"></div></section>
+<section class="view" id="v-suivi"><h1>Suivi historique forestier</h1><div class="card empty">Données non disponibles. Les séries annuelles seront produites par Google Earth Engine (phase 5).</div></section>
+<section class="view" id="v-comparaison"><h1>Comparaison selon le statut du PSG</h1><div class="note">Une comparaison descriptive n’établit pas un effet causal du PSG.</div><div class="card empty">Données non disponibles (phase 6).</div></section>
+<section class="view" id="v-analyses"><h1>Analyses statistiques</h1><div class="card empty">Données non disponibles (phase 7).</div></section>
+<section class="view" id="v-rapports"><h1>Rapports et exportations</h1><div class="card"><button class="btn" id="exp">Exporter le catalogue (CSV)</button> <span class="mut" id="expm"></span></div></section>
+<section class="view" id="v-admin"><h1>Administration</h1>
+ <div class="card"><h2>Importer des CFCL (CSV)</h2><p class="mut">Colonnes reconnues : nom, province, territoire, superficie_ha, annee_attribution, statut_attribution, statut_psg. Les données restent dans votre navigateur.</p>
+ <input type="file" id="f" accept=".csv"> <p id="fm" class="mut"></p><button class="btn sec" id="clr">Vider les données locales</button></div>
+</section>
+</main>
+<script>
+const V={accueil:"Accueil",tableau:"Tableau de bord",carte:"Carte",catalogue:"Catalogue",suivi:"Suivi",comparaison:"Comparaison PSG",analyses:"Analyses",rapports:"Rapports",admin:"Administration"};
+const $=s=>document.querySelector(s);let D=[],sk="nom",sd=1;
+try{D=JSON.parse(localStorage.getItem("cfcl")||"[]")}catch(e){D=[]}
+$("#nav").innerHTML=Object.entries(V).map(([k,v])=>`<a href="#${k}" data-v="${k}">${v}</a>`).join("");
+["CFCL","Limites administratives","Couverture forestière","Pertes forestières","Gains forestiers","Alertes"].forEach(l=>$("#layers").insertAdjacentHTML("beforeend",`<label style="display:flex;gap:6px;align-items:center"><input type="checkbox" style="width:auto"> ${l} <span class="badge">non chargée</span></label>`));
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"})[c]);
+function route(){const h=location.hash.slice(1)||"accueil",[v,id]=h.split("-");const k=document.getElementById("v-"+v)?v:"accueil";
+document.querySelectorAll(".view").forEach(e=>e.classList.toggle("on",e.id==="v-"+k));document.querySelectorAll("nav a").forEach(a=>a.classList.toggle("on",a.dataset.v===k));
+if(k==="fiche")fiche(id);render()}
+function kpis(){const na='<span class="na">Données non disponibles</span>',n=D.length,c=f=>n?D.filter(f).length:null,sup=n?D.reduce((a,r)=>a+(+r.superficie_ha||0),0):null;
+const L=[["Nombre total de CFCL/IFC",n||null],["CFCL attribuées",c(r=>/attribu|accord/i.test(r.statut_attribution))],["Initiatives en cours",c(r=>/cours|ifc/i.test(r.statut_attribution))],["Avec PSG approuvé",c(r=>/approuv/i.test(r.statut_psg))],["Statut PSG inconnu",c(r=>!r.statut_psg)],["Superficie totale (ha)",sup?sup.toLocaleString("fr-FR"):null],["Couverture forestière initiale",null],["Couverture forestière actuelle",null],["Pertes forestières",null],["Gains forestiers",null]];
+$("#kpis").innerHTML=L.map(([t,v])=>`<div class="card kpi"><span class="mut">${t}</span>${v==null?na:`<b>${v}</b>`}</div>`).join("")}
+function render(){kpis();const opt=(sel,key)=>{const cur=sel.value,vals=[...new Set(D.map(r=>r[key]).filter(Boolean))].sort();sel.innerHTML=sel.options[0].outerHTML+vals.map(v=>`<option>${esc(v)}</option>`).join("");sel.value=cur};
+opt($("#fp"),"province");opt($("#fs"),"statut_psg");const q=$("#q").value.toLowerCase(),p=$("#fp").value,s=$("#fs").value;
+const R=D.map((r,i)=>({...r,i})).filter(r=>(!q||String(r.nom).toLowerCase().includes(q))&&(!p||r.province===p)&&(!s||r.statut_psg===s)).sort((a,b)=>String(a[sk]??"").localeCompare(String(b[sk]??""),"fr",{numeric:true})*sd);
+$("#tb").innerHTML=R.map(r=>`<tr onclick="location.hash='fiche-${r.i}'">${["nom","province","territoire","superficie_ha","annee_attribution","statut_attribution","statut_psg"].map(k=>`<td>${esc(r[k])||"—"}</td>`).join("")}</tr>`).join("");
+$("#tbe").textContent=D.length?(R.length?"":"Aucun résultat pour ces filtres."):"Aucune CFCL chargée. Importez un fichier dans l’espace Administration."}
+function fiche(id){const r=D[id];$("#fiche").innerHTML=!r?'<div class="card empty">CFCL introuvable.</div>':`<div class="grid"><div class="card"><h2>${esc(r.nom)}</h2>${["province","territoire","superficie_ha","annee_attribution","statut_attribution","statut_psg"].map(k=>`<p><span class="mut">${k.replace("_"," ")} :</span> ${esc(r[k])||"Non renseigné"}</p>`).join("")}</div><div class="card"><h2>Couverture forestière</h2><p class="na" style="color:var(--warn)">Données non disponibles</p></div></div><p><a class="btn sec" href="#catalogue">← Retour au catalogue</a></p>`}
+function parse(t){const L=t.replace(/\r/g,"").split("\n").filter(Boolean),sep=L[0].includes(";")?";":",",H=L[0].split(sep).map(h=>h.trim().toLowerCase());return L.slice(1).map(l=>{const c=l.split(sep);return Object.fromEntries(H.map((h,i)=>[h,(c[i]||"").trim()]))})}
+function save(){try{localStorage.setItem("cfcl",JSON.stringify(D))}catch(e){}}
+$("#f").onchange=e=>{const file=e.target.files[0];if(!file)return;file.text().then(t=>{const rows=parse(t);if(!rows.length||!("nom" in rows[0])){$("#fm").textContent="Colonne « nom » absente : import annulé.";return}D=rows;save();$("#fm").textContent=rows.length+" lignes importées.";render()})};
+$("#clr").onclick=()=>{D=[];save();$("#fm").textContent="Données locales supprimées.";render()};
+["#q","#fp","#fs"].forEach(s=>$(s).oninput=render);
+document.querySelectorAll("th").forEach(th=>th.onclick=()=>{sd=sk===th.dataset.k?-sd:1;sk=th.dataset.k;render()});
+$("#exp").onclick=()=>{$("#expm").textContent=D.length?"Le téléchargement de fichiers sera activé dans une phase ultérieure.":"Aucune donnée à exporter."};
+addEventListener("hashchange",route);route();
+</script>
+</body>
+</html>
