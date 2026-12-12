@@ -1,5 +1,5 @@
 <title>Observatoire CFCL RDC</title>
-<meta name="claude:search" content="Plateforme cartographique interactive pour suivre le couvert forestier et l'occupation du sol des concessions forestières des communautés locales (CFCL) en République démocratique du Congo. On choisit une couche (occupation du sol, perte et gain, couvert), on fait glisser l'année de 2000 à 2025, on compare les CFCL et on importe ses propres limites. Ressemble à Global Forest Watch. Données de démonstration.">
+<meta name="claude:search" content="Plateforme cartographique interactive pour suivre le couvert forestier et l'occupation du sol des concessions forestières des communautés locales (CFCL) en République démocratique du Congo. On choisit une couche (occupation du sol, perte et gain, couvert), on fait glisser l'année de 2000 à 2025, on compare les CFCL, on importe ses propres limites et couches (GeoTIFF, GeoJSON, shapefile), analysées automatiquement dans l'onglet Détail. Ressemble à Global Forest Watch. Données de démonstration.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
@@ -817,7 +817,7 @@ function refreshPanel() {
 }
 function provs() { return [...new Set(all().map(c => c.prov).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'fr')); }
 function listShell() {
-  return `<div class="note">${CF.length ? 'Les CFCL de cette liste sont des exemples fictifs. ' : ''}Le contour de la RDC et des provinces est réel. Enregistrez vos CFCL dans l'onglet Fiche, ou importez leurs limites dans l'onglet Données.</div>
+  return `<div class="note">${CF.length ? 'Les CFCL marquées « exemple » sont fictives. ' : ''}Le contour de la RDC et des provinces est réel. Vos couches et vos fiches apparaissent ici : importez-les dans l'onglet Fiche.</div>
   ${demoCard()}
   <div id="sum"></div>
   <div class="ctrls">
@@ -847,18 +847,24 @@ function renderRows() {
     <div class="stat"><small>Gain 2000 à ${S.year}</small><b style="color:var(--gain)">${fmtK(gain)} ha</b></div></div>`;
   if (!all().length) $('#sum').innerHTML = '';
   box.innerHTML = L.length ? L.map(c => { const u = cum(c, S.year); return `<div class="rw"><button type="button" class="row" data-act="select" data-id="${esc(c.id)}"${S.sel === c.id ? ' aria-current="true"' : ''}>
-    <span><b>${esc(c.name)}${c.demo ? '' : '<span class="tag">importée</span>'}</b><small>${esc(c.prov || 'Province non renseignée')} · ${nf0.format(c.area)} ha</small></span>${spark(c)}<span class="pct">${u && u.pct != null ? nf1.format(u.pct) + ' %' : '—'}</span></button>${c.demo ? `<button type="button" class="rx" data-act="demoone" data-id="${esc(c.id)}" aria-label="Retirer ${esc(c.name)}" title="Retirer cette CFCL d'exemple">✕</button>` : ''}</div>`; }).join('') : (all().length ? '<div class="empty">Aucune CFCL ne correspond à cette recherche.</div>' : '<div class="empty">Aucune CFCL enregistrée. Dessinez une limite dans l\'onglet Fiche ou importez un shapefile dans l\'onglet Données.' + (DEMOALL.length ? '<div class="btns" style="justify-content:center;margin-top:10px"><button class="btn" type="button" data-act="demoon">Remettre les CFCL d\'exemple</button></div>' : '') + '</div>');
+    <span><b>${esc(c.name)}${c.demo ? '' : '<span class="tag">importée</span>'}</b><small>${esc(c.prov || 'Province non renseignée')} · ${nf0.format(c.area)} ha</small></span>${spark(c)}<span class="pct">${u && u.pct != null ? nf1.format(u.pct) + ' %' : '—'}</span></button>${c.demo ? `<button type="button" class="rx" data-act="demoone" data-id="${esc(c.id)}" aria-label="Retirer ${esc(c.name)}" title="Retirer cette CFCL d'exemple">✕</button>` : ''}</div>`; }).join('') : (all().length ? '<div class="empty">Aucune CFCL ne correspond à cette recherche.</div>' : '<div class="empty">Aucune CFCL pour le moment. Dans l\'onglet Fiche, importez vos couches (raster, shapefile .zip, GeoJSON) ou dessinez une limite et enregistrez une fiche.' + (DEMOALL.length ? '<div class="btns" style="justify-content:center;margin-top:10px"><button class="btn" type="button" data-act="demoon">Remettre les CFCL d\'exemple</button></div>' : '') + '</div>');
 }
 function renderDetail() {
-  const box = $('#detbody'); if (!box) return;
+  const root = $('#detbody'); if (!root) return;
+  const nl = S.layers.length;
+  root.innerHTML = `<div class="seg" role="group" aria-label="Contenu du détail" style="margin-bottom:12px"><button type="button" data-act="dmode" data-m="cfcl" aria-pressed="${S.dmode !== 'layers'}">CFCL</button><button type="button" data-act="dmode" data-m="layers" aria-pressed="${S.dmode === 'layers'}">Couches importées${nl ? ' (' + nl + ')' : ''}</button></div><div id="dmain"></div>`;
+  if (S.dmode === 'layers') renderLayerAnalysis(); else renderDetailCfcl();
+}
+function renderDetailCfcl() {
+  const box = $('#dmain'); if (!box) return;
   const c = S.sel && byId(S.sel);
-  if (!c) { box.innerHTML = '<div class="empty">Choisissez une CFCL sur la carte ou dans la liste pour voir son évolution.</div>'; return; }
+  if (!c) { box.innerHTML = '<div class="empty">Choisissez une CFCL sur la carte ou dans la liste pour voir son évolution.' + (S.layers.length ? ' Vos couches importées sont analysées dans l\'onglet « Couches importées » ci-dessus.' : ' Pour analyser un raster ou un shapefile, ouvrez « Couches importées » ci-dessus.') + '</div>'; return; }
   const s = series(c), Y = S.year;
   let h = `<div class="dh"><h2>${esc(c.name)}</h2><p>${esc(c.prov || 'Province non renseignée')}${c.create ? ' · créée en ' + c.create : ''} · ${nf0.format(c.area)} ha${c.demo ? ' · code ' + esc(c.id) : ''}</p></div>
   <div class="btns"><button class="btn pri" type="button" data-act="zoom">Zoomer sur la CFCL</button><button class="btn" type="button" data-act="copyone">Copier la série (CSV)</button><button class="btn" type="button" data-act="tocmp">Comparer</button>${c.demo ? '<button class="btn" type="button" data-act="demoone" data-id="' + esc(c.id) + '">Retirer cette CFCL d\'exemple</button>' : ''}${c.user ? '<button class="btn" type="button" data-act="fedit" data-id="' + esc(c.id) + '">Modifier la fiche</button>' : ''}</div>${ficheTable(c)}`;
   if (!s) {
     h += `<div class="note">Cette CFCL n'a pas encore de statistiques de perte et de gain. Ajoutez un fichier CSV (colonnes id, annee, perte_ha, gain_ha) dans l'onglet Données pour afficher les courbes.</div>`;
-    box.innerHTML = h; return;
+    box.innerHTML = h + zonalHtml(c); return;
   }
   const u = cum(c, Y), remain = s.forest - u.loss + u.gain;
   h += `<div class="stats">
@@ -882,7 +888,7 @@ function renderDetail() {
       `</div><p class="sub">Ce comparatif décrit une évolution. Il ne prouve pas à lui seul l'effet de la CFCL.</p>`;
   }
   if (s.src === 'csv') h += `<p class="sub">Statistiques issues de votre fichier CSV.</p>`; else h += `<p class="sub">Pixels et statistiques de démonstration, générés pour illustrer la plateforme.</p>`;
-  box.innerHTML = h;
+  box.innerHTML = h + zonalHtml(c);
 }
 function compareShell() {
   const opts = id => `<option value="">Aucune</option>` + all().filter(c => series(c)).map(c => `<option value="${esc(c.id)}"${c.id === id ? ' selected' : ''}>${esc(c.name)}</option>`).join('');
@@ -1069,13 +1075,13 @@ function readGeoFile(f, cb) {
 
 /* ---------- Persistance locale ---------- */
 const KEY = 'obs-cfcl-rdc-v1';
-function persist() { try { localStorage.setItem(KEY, JSON.stringify({ user: S.user, ext: S.ext, nodemo: S.nodemo || false, dh: S.demoHidden, dg: S.demoGone })); } catch (_) {} }
+function persist() { try { localStorage.setItem(KEY, JSON.stringify({ user: S.user, ext: S.ext, v: 2, nodemo: S.nodemo || false, dh: S.demoHidden, dg: S.demoGone })); } catch (_) {} }
 function restore() {
   try {
-    const d = JSON.parse(localStorage.getItem(KEY) || 'null'); if (!d) return;
+    const d = JSON.parse(localStorage.getItem(KEY) || 'null'); if (!d) { S.nodemo = true; rebuildCF(); S.cmp = []; return; }
     (d.user || []).forEach(c => { if (c && c.id && c.polys && c.bbox) { c.sizeDeg = Math.max(c.bbox[2] - c.bbox[0], c.bbox[3] - c.bbox[1]); S.user.push(c); } });
     S.ext = d.ext || {};
-    S.nodemo = d.nodemo || false; S.demoHidden = d.dh || []; S.demoGone = d.dg || [];
+    S.nodemo = d.v === 2 ? (d.nodemo || false) : true; S.demoHidden = d.dh || []; S.demoGone = d.dg || [];
     if (S.nodemo === 'perm') DEMOALL.length = 0;
     rebuildCF(); S.cmp = S.nodemo ? [] : S.cmp.filter(id => byId(id));
   } catch (_) {}
@@ -1087,7 +1093,8 @@ const FP = ['code', 'nom', 'communaute', 'province', 'territoire', 'secteur', 'g
 function ficheShell() {
   const D = S.draft, ed = D.editId && byId(D.editId);
   const inp = (id, lab, ph, ex) => `<div><label class="f" for="f_${id}">${lab}</label><input type="text" id="f_${id}" placeholder="${ph || ''}" ${ex || ''}></div>`;
-  return `<div class="note">Dessinez la limite sur la carte ou importez-la (onglet Données). La superficie, le périmètre, le centre et la province se remplissent seuls. Les fiches restent dans ce navigateur : exportez-les pour les partager.</div>
+  return `<div class="card"><h3>Importer des couches</h3><p>Raster (GeoTIFF .tif) ou vecteur (shapefile .zip, GeoJSON). Les polygones deviennent des fiches et apparaissent dans l'onglet CFCL. Les rasters sont analysés dans l'onglet Détail.</p><label class="f" for="ffile">Fichiers à importer</label><input type="file" id="ffile" accept=".tif,.tiff,.zip,.geojson,.json,image/tiff,application/zip,application/json" multiple></div>
+  <div class="note">Dessinez la limite sur la carte ou importez-la ci-dessus. La superficie, le périmètre, le centre et la province se remplissent seuls. Les fiches restent dans ce navigateur : exportez-les pour les partager.</div>
   <div class="card"><h3>${ed ? 'Modification de ' + esc(ed.name) : 'Nouvelle fiche'}</h3>
     <p id="fgeo">Aucune limite pour l'instant.</p>
     <div class="btns" style="margin:0"><button class="btn pri" type="button" data-act="fdraw">Dessiner sur la carte</button>${ed ? '<button class="btn" type="button" data-act="fnew">Nouvelle fiche</button>' : ''}</div></div>
@@ -1230,6 +1237,7 @@ function addVector(name, txt) {
   const L = { id: 'L' + (++LID), name: safeName(name), type: 'vector', visible: true, opacity: .8, color: CATC[S.layers.length % CATC.length], feats, fields: [...fields].slice(0, 60), bbox: bb, cls: null, tbl: { q: '', sort: null, dir: 1, page: 0 } };
   S.layers.push(L); S.lsel = L.id; layersChanged(true); flyTo(boxTarget(bb));
   toast(`Couche « ${L.name} » ajoutée : ${feats.length} entité${feats.length > 1 ? 's' : ''}`);
+  autoCfcl(L);
 }
 function classifyBy(L, field) {
   if (!field) { L.cls = null; return; }
@@ -1373,11 +1381,11 @@ function layerLegendHtml(L) {
   else h += `<div class="lg"><span class="sw" style="background:${okHex(L.color)}"></span>${L.feats.length} entité${L.feats.length > 1 ? 's' : ''}</div>`;
   return h + '</div>';
 }
-function layersChanged(rerender) { buildLayers(); renderLegend(); if (rerender && S.tab === 'couches') renderLayersTab(); }
+function layersChanged(rerender) { buildLayers(); renderLegend(); if (rerender && S.tab === 'couches') renderLayersTab(); if (rerender && S.tab === 'detail') renderDetail(); }
 
 /* --- onglet Couches --- */
 function layersShell() {
-  return `<div class="note">Importez des cartes d'occupation du sol en GeoTIFF, ou des couches vectorielles (GeoJSON, shapefile .zip). Chaque couche a sa légende, ses informations et son téléchargement. Les couches ne sont pas conservées à la fermeture de la page.</div>
+  return `<div class="note">Importez des cartes d'occupation du sol en GeoTIFF, ou des couches vectorielles (GeoJSON, shapefile .zip). Chaque couche a sa légende, ses informations et son téléchargement, et elle est analysée automatiquement dans l'onglet Détail (pixels ou table d'attributs). Les couches ne sont pas conservées à la fermeture de la page.</div>
   <div class="card"><h3>Importer une couche</h3><p>GeoTIFF (.tif) en EPSG:4326, 3857 ou UTM. Grand fichier : il est réduit à environ 1 400 pixels pour l'affichage.</p>
     <input type="file" id="lfile" accept=".tif,.tiff,.zip,.geojson,.json,image/tiff,application/zip,application/json" multiple aria-label="Couches à importer">
     <label style="display:block;margin-top:8px"><input type="checkbox" id="lshowdemo" ${S.showDemo ? 'checked' : ''}> Afficher les pixels de démonstration des CFCL d'exemple</label></div>
@@ -1398,17 +1406,18 @@ function renderLayerDetail() {
     const geo = { P: 'polygones', L: 'lignes', T: 'points' }, kinds = [...new Set(L.feats.map(f => geo[f.t]))].join(', ');
     box.innerHTML = `<div class="card"><h3>${esc(L.name)} <span class="badge">Vecteur</span></h3>
       <div class="tbl"><table style="min-width:0"><tbody><tr><td>Entités</td><td>${L.feats.length}</td></tr><tr><td>Géométrie</td><td style="white-space:normal">${esc(kinds)}</td></tr><tr><td>Champs</td><td>${L.fields.length}</td></tr><tr><td>Emprise (O S E N)</td><td style="white-space:normal">${bbox}</td></tr></tbody></table></div>
+      ${L.feats.some(f => f.t === 'P') ? `<label style="display:block;margin-top:10px"><input type="checkbox" data-lcf="${L.id}" ${L.asCfcl ? 'checked' : ''}> Afficher ces polygones comme CFCL dans l'onglet CFCL</label>` : ''}
       <div class="kv" style="margin-top:10px"><div><label class="f" for="lcol">Couleur unique</label><input type="color" id="lcol" value="${okHex(L.color)}" data-lcolor="${L.id}" style="width:100%;height:36px;padding:2px"></div>
       <div><label class="f" for="lfield">Légende selon le champ</label><select id="lfield" data-lfield="${L.id}"><option value="">Aucun (couleur unique)</option>${L.fields.map(f => `<option${L.cls && L.cls.field === f ? ' selected' : ''}>${esc(f)}</option>`).join('')}</select></div></div>
       <div id="clsbox">${vecClassEditor(L)}</div>
-      <div class="btns"><button class="btn pri" type="button" data-act="lzoom" data-id="${L.id}">Zoomer</button><button class="btn" type="button" data-act="dlgeo" data-id="${L.id}">Télécharger (GeoJSON)</button><button class="btn" type="button" data-act="dlcsv" data-id="${L.id}">Télécharger la table (CSV)</button></div></div>
+      <div class="btns"><button class="btn pri" type="button" data-act="lzoom" data-id="${L.id}">Zoomer</button><button class="btn" type="button" data-act="lan" data-id="${L.id}">Analyse détaillée</button><button class="btn" type="button" data-act="dlgeo" data-id="${L.id}">Télécharger (GeoJSON)</button><button class="btn" type="button" data-act="dlcsv" data-id="${L.id}">Télécharger la table (CSV)</button></div></div>
     <div class="card"><h3>Table d'attributs</h3><label class="f" for="tq">Rechercher dans la table</label><input type="search" id="tq" data-tq="${L.id}" value="${esc(L.tbl.q)}" placeholder="Une valeur, un nom…"><div id="tblbox" style="margin-top:8px"></div></div>`;
     renderTable(L);
   } else {
     const m = L.meta;
     box.innerHTML = `<div class="card"><h3>${esc(L.name)} <span class="badge">GeoTIFF</span></h3>
       <div class="tbl"><table style="min-width:0"><tbody>${[['Dimensions', m.orig], ['Affichage', m.shown], ['Projection', m.crs], ['Résolution', m.res], ['Bandes', m.bands], ['Type de valeurs', m.type], ['Valeur sans donnée', m.nodata], ['Emprise (O S E N)', bbox]].map(r => `<tr><td>${r[0]}</td><td style="white-space:normal;text-align:left">${esc(r[1])}</td></tr>`).join('')}</tbody></table></div>
-      <div class="btns"><button class="btn pri" type="button" data-act="lzoom" data-id="${L.id}">Zoomer</button><button class="btn" type="button" data-act="dlpng" data-id="${L.id}">Télécharger l'image (PNG)</button><button class="btn" type="button" data-act="dltif" data-id="${L.id}">Télécharger le GeoTIFF</button>${L.rgb ? '' : `<button class="btn" type="button" data-act="dlcsv" data-id="${L.id}">Télécharger la légende (CSV)</button>`}</div></div>
+      <div class="btns"><button class="btn pri" type="button" data-act="lzoom" data-id="${L.id}">Zoomer</button><button class="btn" type="button" data-act="lan" data-id="${L.id}">Analyse détaillée</button><button class="btn" type="button" data-act="dlpng" data-id="${L.id}">Télécharger l'image (PNG)</button><button class="btn" type="button" data-act="dltif" data-id="${L.id}">Télécharger le GeoTIFF</button>${L.rgb ? '' : `<button class="btn" type="button" data-act="dlcsv" data-id="${L.id}">Télécharger la légende (CSV)</button>`}</div></div>
     <div class="card"><h3>Légende et table d'attributs</h3>${rasterLegendEditor(L)}</div>`;
   }
 }
@@ -1440,10 +1449,302 @@ function vecGeo(L) { return JSON.stringify({ type: 'FeatureCollection', features
 function rasCsv(L) { let t = 'valeur;libelle;couleur;pixels_apercu;superficie_ha;pourcentage\n'; const tot = L.items.reduce((a, b) => a + b.ha, 0); L.items.forEach(it => { t += [it.v, csvEsc(it.label), it.color, it.n, Math.round(it.ha), (it.ha / tot * 100).toFixed(2)].join(';') + '\n'; }); return t; }
 function selectFeat(lid, i) { const L = layerById(lid); if (!L) return; S.lsel = lid; S.hl = { lid, i }; L.tbl.q = ''; L.tbl.page = Math.floor(tblRows(L).findIndex(r => r.i === i) / 40) || 0; buildHL(); if (S.tab !== 'couches') setTab('couches'); else renderLayersTab(); const el = tabBody.querySelector('tr.on'); if (el) el.scrollIntoView({ block: 'nearest' }); }
 
+/* --- couches polygonales importées : ajout automatique dans l'onglet CFCL --- */
+const NAMEF = /^(nom|name|libelle|label|titre|cfcl|concession|denomination)/i;
+function autoCfcl(L, silent) {
+  if (L.type !== 'vector') return 0;
+  const P = L.feats.filter(f => f.t === 'P'); if (!P.length) { L.asCfcl = false; return 0; }
+  L.uid = L.uid || 'src' + Date.now().toString(36) + L.id; L.asCfcl = true;
+  const nameKey = L.fields.find(k => NAMEF.test(k)), idKey = L.fields.find(k => /^(id|code|cod|cfcl_id|fid)$/i.test(k)), provKey = L.fields.find(k => /^province/i.test(k)), yKey = L.fields.find(k => /^(annee|year|annee_creation)/i.test(k));
+  let add = 0, cap = false;
+  P.forEach((f, i) => {
+    if (add >= 300) { cap = true; return; }
+    const clean = f.g.map(p => p.map(r => r.slice())).filter(p => p[0] && p[0].length > 3); if (!clean.length) return;
+    const pr = f.p || {}, gi = geomInfo(clean), bb = gi.bbox;
+    let id = String(idKey && pr[idKey] != null && pr[idKey] !== '' ? pr[idKey] : 'U' + (S.user.length + 1)); while (byId(id)) id += '-b';
+    const nm = String(nameKey && pr[nameKey] != null && pr[nameKey] !== '' ? pr[nameKey] : (idKey && pr[idKey] != null ? 'CFCL ' + pr[idKey] : L.name + ' ' + (i + 1))).slice(0, 80);
+    const pv = String(provKey && pr[provKey] || provOf(gi.lon, gi.lat) || '');
+    const cf = { id, name: nm, prov: pv, create: parseInt(yKey && pr[yKey], 10) || null, area: Math.round(gi.ha), polys: clean, bbox: bb, user: true, src: L.uid, props: Object.assign({}, pr, { code: id, nom: nm, province: pv, superficie_calculee_ha: Math.round(gi.ha * 10) / 10, perimetre_km: Math.round(gi.perKm * 10) / 10, centre_lat: +gi.lat.toFixed(5), centre_lon: +gi.lon.toFixed(5), enregistre_le: new Date().toISOString().slice(0, 10) }) };
+    cf.sizeDeg = Math.max(bb[2] - bb[0], bb[3] - bb[1]); S.user.push(cf); add++;
+  });
+  if (add) { persist(); schedule(true); refreshPanel(); }
+  if (!silent && add) toast(add + ' CFCL ajoutée' + (add > 1 ? 's' : '') + " dans l'onglet CFCL" + (cap ? ' (les 300 premières)' : ''));
+  return add;
+}
+function dropCfcl(L) {
+  if (!L.uid) return; const n = S.user.length; S.user.forEach(c => { if (c.src === L.uid) delete S.ext[c.id]; }); S.user = S.user.filter(c => c.src !== L.uid); L.asCfcl = false;
+  if (S.user.length !== n) { S.cmp = S.cmp.filter(id => byId(id)); if (S.sel && !byId(S.sel)) S.sel = null; persist(); schedule(true); refreshPanel(); }
+}
+document.addEventListener('change', e => {
+  const t = e.target; if (!t.dataset || !t.dataset.lcf) return; const L = layerById(t.dataset.lcf); if (!L) return;
+  if (t.checked) autoCfcl(L); else { dropCfcl(L); toast("CFCL retirées de l'onglet CFCL"); }
+});
+
+/* --- analyse automatique des couches (onglet Détail) --- */
+S.dmode = 'cfcl'; S.dzone = '';
+const cfclPolys = c => c.demo ? [[c.outline]] : c.polys;
+function cfclBB(c) { if (c.bbox) return c.bbox; if (!c._bb) { const b = [1e9, 1e9, -1e9, -1e9]; c.outline.forEach(q => { b[0] = Math.min(b[0], q[0]); b[1] = Math.min(b[1], q[1]); b[2] = Math.max(b[2], q[0]); b[3] = Math.max(b[3], q[1]); }); c._bb = b; } return c._bb; }
+const bbHit = (a, b) => a[0] <= b[2] && a[2] >= b[0] && a[1] <= b[3] && a[3] >= b[1];
+const inCf = (x, y, c) => cfclPolys(c).some(p => pip(x, y, p[0]) && !p.slice(1).some(h => pip(x, y, h)));
+const fmtNum = v => Number.isInteger(v) || Math.abs(v) >= 1000 ? nf0.format(v) : nf2.format(v);
+const pcs = (a, b) => b > 0 ? nf1.format(a / b * 100) + ' %' : '—';
+const emptyA = w => ({ kpis: [], brief: [w], reading: [], tables: [], hists: [], stack: null, warn: [w] });
+const newA = () => ({ kpis: [], brief: [], reading: [], tables: [], hists: [], stack: null, warn: [] });
+const FOREST_RE = /for[eê]t|arbor|tree|wood|bois|mangrove/i;
+function itemLabel(L, v) { const it = L.map && L.map.get(v); return it ? it.label : 'Classe ' + v; }
+function itemColor(L, v) { const it = L.map && L.map.get(v); return it ? okHex(it.color) : '#999999'; }
+function isForestVal(L, v) { return L.preset === 'ESA WorldCover' ? (v === 10 || v === 95) : FOREST_RE.test(itemLabel(L, v)); }
+function pixRowHa(L) { if (L._rha) return L._rha; const a = new Float64Array(L.oh); for (let j = 0; j < L.oh; j++) a[j] = pixHa(L, j); return (L._rha = a); }
+
+/* masque des pixels dont le centre est dans la CFCL (balayage par lignes) */
+function zoneMask(L, c) {
+  const x0 = L.bbox[0], y1 = L.bbox[3], dx = (L.bbox[2] - L.bbox[0]) / L.ow, dy = (L.bbox[3] - L.bbox[1]) / L.oh, W = L.ow, H = L.oh, m = new Uint8Array(W * H); let any = 0;
+  cfclPolys(c).forEach(poly => {
+    let ymin = 1e9, ymax = -1e9; poly.forEach(r => r.forEach(q => { if (q[1] < ymin) ymin = q[1]; if (q[1] > ymax) ymax = q[1]; }));
+    const j0 = Math.max(0, Math.floor((y1 - ymax) / dy)), j1 = Math.min(H - 1, Math.ceil((y1 - ymin) / dy));
+    for (let j = j0; j <= j1; j++) {
+      const y = y1 - (j + .5) * dy, xs = [];
+      poly.forEach(r => { for (let i = 0, k = r.length - 1; i < r.length; k = i++) { const a = r[i], b = r[k]; if ((a[1] > y) !== (b[1] > y)) xs.push((b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0]); } });
+      if (xs.length < 2) continue; xs.sort((p, q) => p - q);
+      for (let t = 0; t + 1 < xs.length; t += 2) {
+        const i0 = Math.max(0, Math.ceil((xs[t] - x0) / dx - .5)), i1 = Math.min(W - 1, Math.floor((xs[t + 1] - x0) / dx - .5));
+        for (let i = i0; i <= i1; i++) { m[j * W + i] = 1; any++; }
+      }
+    }
+  });
+  return any ? m : null;
+}
+
+/* --- analyse des pixels --- */
+function analyseRaster(L, mask) {
+  const W = L.ow, H = L.oh, N = W * H, rha = pixRowHa(L), valid = L.valid, D = L.data, A = newA();
+  let nAll = 0, nVal = 0, haVal = 0;
+  for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const k = j * W + i; if (mask && !mask[k]) continue; nAll++; if (valid[k]) { nVal++; haVal += rha[j]; } }
+  if (!nVal) { A.warn.push('Aucun pixel valide dans cette zone.'); A.brief.push('Aucun pixel valide dans cette zone.'); return A; }
+  A.kpis.push(['Superficie analysée', nf0.format(haVal) + ' ha', nf0.format(nVal) + ' pixels']);
+  A.kpis.push(['Pixels sans donnée', pcs(nAll - nVal, nAll), nf0.format(nAll - nVal) + ' pixels']);
+  if (L.rgb) {
+    let sr = 0, sg = 0, sb = 0, vegHa = 0;
+    for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const k = j * W + i; if (!valid[k] || (mask && !mask[k])) continue; const r = L.rgb[0][k], g = L.rgb[1][k], b = L.rgb[2][k]; sr += r; sg += g; sb += b; if ((2 * g - r - b) / (r + g + b + 1e-9) > .05) vegHa += rha[j]; }
+    const mr = sr / nVal, mg = sg / nVal, mb = sb / nVal;
+    A.kpis.push(['Moyenne rouge, vert, bleu', nf0.format(mr) + ' · ' + nf0.format(mg) + ' · ' + nf0.format(mb)], ['Luminosité moyenne', nf0.format((mr + mg + mb) / 3) + ' sur 255'], ['Végétation estimée', nf0.format(vegHa) + ' ha', pcs(vegHa, haVal)]);
+    A.reading.push('Image en couleurs : elle n\'a pas de classes. La végétation est estimée par l\'indice de verdure (2V − R − B) / (R + V + B) supérieur à 0,05. Cette estimation est indicative et ne remplace pas une classification.');
+    A.brief.push(nf0.format(haVal) + ' ha analysés', 'Végétation estimée : ' + nf0.format(vegHa) + ' ha (' + pcs(vegHa, haVal) + ')');
+    return A;
+  }
+  if (L.mode === 'cat') {
+    const cnt = new Map();
+    for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const k = j * W + i; if (!valid[k] || (mask && !mask[k])) continue; const v = D[k]; let e = cnt.get(v); if (!e) { e = { v, n: 0, ha: 0, p: 0, big: 0 }; cnt.set(v, e); } e.n++; e.ha += rha[j]; }
+    const vis = new Uint8Array(N), st = new Int32Array(N); let tp = 0;
+    for (let s = 0; s < N; s++) {
+      if (vis[s] || !valid[s] || (mask && !mask[s])) continue;
+      const v = D[s]; let sp = 0, pha = 0; st[sp++] = s; vis[s] = 1;
+      while (sp) {
+        const q = st[--sp], j = (q / W) | 0, i = q - j * W; pha += rha[j];
+        if (i > 0) { const u = q - 1; if (!vis[u] && valid[u] && D[u] === v && (!mask || mask[u])) { vis[u] = 1; st[sp++] = u; } }
+        if (i < W - 1) { const u = q + 1; if (!vis[u] && valid[u] && D[u] === v && (!mask || mask[u])) { vis[u] = 1; st[sp++] = u; } }
+        if (j > 0) { const u = q - W; if (!vis[u] && valid[u] && D[u] === v && (!mask || mask[u])) { vis[u] = 1; st[sp++] = u; } }
+        if (j < H - 1) { const u = q + W; if (!vis[u] && valid[u] && D[u] === v && (!mask || mask[u])) { vis[u] = 1; st[sp++] = u; } }
+      }
+      const e = cnt.get(v); e.p++; tp++; if (pha > e.big) e.big = pha;
+    }
+    const E = [...cnt.values()].sort((a, b) => b.ha - a.ha);
+    let Hs = 0; E.forEach(e => { const p = e.ha / haVal; if (p > 0) Hs -= p * Math.log(p); });
+    const even = E.length > 1 ? Hs / Math.log(E.length) : 0, dom = E[0];
+    A.kpis.push(['Classes présentes', String(E.length)], ['Classe dominante', itemLabel(L, dom.v), pcs(dom.ha, haVal)], ['Diversité de Shannon', nf2.format(Hs), 'équitabilité ' + nf2.format(even)], ['Parcelles contiguës', nf0.format(tp), 'taille moyenne ' + nf1.format(haVal / tp) + ' ha']);
+    const fE = E.filter(e => isForestVal(L, e.v));
+    if (fE.length) {
+      const haF = fE.reduce((a, e) => a + e.ha, 0), pF = fE.reduce((a, e) => a + e.p, 0), big = Math.max(...fE.map(e => e.big)), share = haF ? big / haF : 0;
+      A.kpis.push(['Couvert forestier', nf0.format(haF) + ' ha', pcs(haF, haVal)], ['Plus grande parcelle forestière', nf0.format(big) + ' ha', pcs(big, haF) + ' du couvert']);
+      A.reading.push('Le couvert forestier occupe ' + nf0.format(haF) + ' ha, soit ' + pcs(haF, haVal) + ' de la zone, en ' + nf0.format(pF) + ' parcelle' + (pF > 1 ? 's' : '') + '. Il est ' + (share > .7 ? 'peu fragmenté' : share > .3 ? 'moyennement fragmenté' : 'très fragmenté') + ' : la plus grande parcelle représente ' + pcs(big, haF) + ' du couvert.');
+      A.brief.push('Couvert forestier : ' + nf0.format(haF) + ' ha (' + pcs(haF, haVal) + ')');
+    }
+    A.reading.unshift('La classe dominante est « ' + itemLabel(L, dom.v) + ' » avec ' + pcs(dom.ha, haVal) + ' de la zone.');
+    A.reading.push('La diversité est ' + (Hs < .8 ? 'faible' : Hs < 1.5 ? 'moyenne' : 'élevée') + ' (Shannon ' + nf2.format(Hs) + ' pour ' + E.length + ' classes).');
+    A.brief.unshift('Dominante : ' + itemLabel(L, dom.v) + ' (' + pcs(dom.ha, haVal) + ')');
+    A.brief.push(nf0.format(haVal) + ' ha analysés');
+    A.stack = E.map(e => ({ c: itemColor(L, e.v), v: e.ha, l: itemLabel(L, e.v) }));
+    A.tables.push({ t: 'Classes de la couche', h: ['Classe', 'Valeur', 'Superficie (ha)', '%', 'Parcelles', 'Plus grande (ha)', 'Moyenne (ha)'], r: E.map(e => [itemLabel(L, e.v), String(e.v), nf0.format(e.ha), nf1.format(e.ha / haVal * 100), nf0.format(e.p), nf0.format(e.big), nf1.format(e.ha / e.p)]), sw: E.map(e => itemColor(L, e.v)) });
+    if (!mask) A.pc = () => perCfcl(L, A);
+    return A;
+  }
+  /* valeurs continues */
+  const vals = new Float32Array(nVal); let n = 0, sum = 0;
+  for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const k = j * W + i; if (!valid[k] || (mask && !mask[k])) continue; const v = D[k]; vals[n++] = v; sum += v; }
+  vals.sort(); const q = p => vals[Math.min(n - 1, Math.floor(p * (n - 1)))], mean = sum / n; let ss = 0; for (let k = 0; k < n; k++) ss += (vals[k] - mean) ** 2;
+  const sd = Math.sqrt(ss / n), mn = vals[0], mx = vals[n - 1], med = q(.5);
+  A.kpis.push(['Minimum', fmtNum(mn)], ['Maximum', fmtNum(mx)], ['Moyenne', fmtNum(mean)], ['Médiane', fmtNum(med)], ['Écart-type', fmtNum(sd)]);
+  const NB = 24, span = (mx - mn) || 1, hc = new Array(NB).fill(0); for (let k = 0; k < n; k++) hc[Math.min(NB - 1, Math.floor((vals[k] - mn) / span * NB))]++;
+  A.hists.push({ t: 'Distribution des valeurs', counts: hc, min: mn, max: mx });
+  A.tables.push({ t: 'Percentiles', h: ['Percentile', 'Valeur'], r: [[2, q(.02)], [25, q(.25)], [50, med], [75, q(.75)], [98, q(.98)]].map(a => [a[0] + ' %', fmtNum(a[1])]) });
+  const qb = [0, .2, .4, .6, .8, 1].map(p => q(p));
+  A.tables.push({ t: 'Cinq classes de même superficie', h: ['Classe', 'De', 'À', 'Superficie (ha)'], r: [0, 1, 2, 3, 4].map(i => ['Classe ' + (i + 1), fmtNum(qb[i]), fmtNum(qb[i + 1]), nf0.format(haVal / 5)]) });
+  const above = mean > med ? 'La moyenne dépasse la médiane : quelques valeurs élevées tirent la distribution vers le haut.' : mean < med ? 'La moyenne est inférieure à la médiane : quelques valeurs faibles tirent la distribution vers le bas.' : 'La moyenne et la médiane sont égales : la distribution est symétrique.';
+  A.reading.push('Les valeurs vont de ' + fmtNum(mn) + ' à ' + fmtNum(mx) + ', pour une moyenne de ' + fmtNum(mean) + ' et une médiane de ' + fmtNum(med) + '.', above);
+  A.brief.push('Moyenne ' + fmtNum(mean) + ' · médiane ' + fmtNum(med), 'Min ' + fmtNum(mn) + ' · max ' + fmtNum(mx));
+  if (!mask) A.pc = () => perCfcl(L, A);
+  return A;
+}
+
+/* résultat par CFCL pour une couche raster */
+function perCfcl(L, A) {
+  const rha = pixRowHa(L), rows = [], cat = L.mode === 'cat' && !L.rgb;
+  all().filter(c => bbHit(cfclBB(c), L.bbox)).slice(0, 40).forEach(c => {
+    const m = zoneMask(L, c); if (!m) return;
+    let ha = 0, n = 0, sum = 0, mn = Infinity, mx = -Infinity, vg = 0; const cnt = new Map();
+    for (let j = 0; j < L.oh; j++) for (let i = 0; i < L.ow; i++) {
+      const k = j * L.ow + i; if (!m[k] || !L.valid[k]) continue; ha += rha[j]; n++;
+      if (L.rgb) { const r = L.rgb[0][k], g = L.rgb[1][k], b = L.rgb[2][k]; if ((2 * g - r - b) / (r + g + b + 1e-9) > .05) vg += rha[j]; }
+      else if (cat) cnt.set(L.data[k], (cnt.get(L.data[k]) || 0) + rha[j]);
+      else { const v = L.data[k]; sum += v; if (v < mn) mn = v; if (v > mx) mx = v; }
+    }
+    if (!n) return;
+    if (L.rgb) rows.push([c.name, nf0.format(ha), pcs(vg, ha)]);
+    else if (cat) { const e = [...cnt.entries()].sort((a, b) => b[1] - a[1]); let f = 0; e.forEach(x => { if (isForestVal(L, x[0])) f += x[1]; }); rows.push([c.name, nf0.format(ha), itemLabel(L, e[0][0]), pcs(e[0][1], ha), pcs(f, ha)]); }
+    else rows.push([c.name, nf0.format(ha), fmtNum(sum / n), fmtNum(mn), fmtNum(mx)]);
+  });
+  if (!rows.length) return;
+  A.tables.push({ t: 'Résultat par CFCL', note: 'CFCL dont la limite recouvre la couche.', h: L.rgb ? ['CFCL', 'Superficie (ha)', 'Végétation estimée'] : cat ? ['CFCL', 'Superficie (ha)', 'Classe dominante', 'Part', 'Couvert forestier'] : ['CFCL', 'Superficie (ha)', 'Moyenne', 'Minimum', 'Maximum'], r: rows });
+}
+
+/* --- analyse de la table d'attributs --- */
+function featHa(f) { if (f._ha == null) { let km = 0; if (f.t === 'P') f.g.forEach(p => p.forEach((r, i) => { km += (i ? -1 : 1) * ringKm2(r); })); f._ha = km * 100; } return f._ha; }
+function featKm(f) { if (f._km == null) { let k = 0; if (f.t === 'L') f.g.forEach(l => { k += ringKmLen(l); }); else if (f.t === 'P') f.g.forEach(p => { k += ringKmLen(p[0]); }); f._km = k; } return f._km; }
+function featIn(f, c) {
+  const step = f => f.length > 200 ? Math.ceil(f.length / 200) : 1;
+  if (f.t === 'T') return f.g.some(q => inCf(q[0], q[1], c));
+  if (f.t === 'L') return f.g.some(l => { const s = step(l); for (let i = 0; i < l.length; i += s) if (inCf(l[i][0], l[i][1], c)) return true; return false; });
+  for (const p of f.g) { const r = p[0], s = step(r); for (let i = 0; i < r.length; i += s) if (inCf(r[i][0], r[i][1], c)) return true; }
+  const cb = cfclBB(c), cx = (cb[0] + cb[2]) / 2, cy = (cb[1] + cb[3]) / 2;
+  return f.g.some(p => pip(cx, cy, p[0]));
+}
+function analyseVector(L, c) {
+  const A = newA(), F = c ? L.feats.filter(f => bbHit(f.bb, cfclBB(c)) && featIn(f, c)) : L.feats, n = F.length;
+  if (!n) { A.warn.push('Aucune entité de cette couche ne touche la CFCL.'); A.brief.push('Aucune entité ne touche la CFCL.'); return A; }
+  const geo = { P: 'polygones', L: 'lignes', T: 'points' }, kinds = [...new Set(F.map(f => geo[f.t]))].join(', ');
+  const polys = F.filter(f => f.t === 'P'), haT = polys.reduce((a, f) => a + featHa(f), 0), lines = F.filter(f => f.t === 'L' || f.t === 'P'), kmT = F.filter(f => f.t === 'L').reduce((a, f) => a + featKm(f), 0);
+  A.kpis.push([c ? 'Entités qui touchent la CFCL' : 'Entités', nf0.format(n), kinds]);
+  if (polys.length) { const has = polys.map(featHa).sort((a, b) => a - b); A.kpis.push(['Superficie totale', nf0.format(haT) + ' ha', 'moyenne ' + nf1.format(haT / polys.length) + ' ha'], ['Plus petite, médiane, plus grande', nf1.format(has[0]) + ' · ' + nf1.format(has[Math.floor((has.length - 1) / 2)]) + ' · ' + nf1.format(has[has.length - 1]) + ' ha']); }
+  if (kmT) A.kpis.push(['Longueur totale', nf1.format(kmT) + ' km']);
+  /* profil des champs */
+  const prof = L.fields.slice(0, 40).map(k => {
+    const raw = F.map(f => f.p[k]).filter(v => v != null && String(v).trim() !== ''), dist = new Map(); let allInt = true;
+    const nums = raw.map(v => typeof v === 'number' ? v : (typeof v === 'string' && /^\s*-?\d+([.,]\d+)?\s*$/.test(v) ? parseFloat(v.replace(',', '.')) : NaN)).filter(isFinite);
+    raw.forEach(v => { const s = typeof v === 'object' ? JSON.stringify(v) : String(v); dist.set(s, (dist.get(s) || 0) + 1); });
+    nums.forEach(v => { if (!Number.isInteger(v)) allInt = false; });
+    const idName = /(^|[_\s])(id|fid|gid|code|cod|objectid)$/i.test(k) || /^(id|fid|gid|objectid)/i.test(k);
+    const numeric = raw.length > 0 && nums.length >= .9 * raw.length && !idName && !(allInt && dist.size <= 12);
+    const isId = idName || (!numeric && dist.size === raw.length && raw.length > 5);
+    const type = isId ? 'Identifiant' : numeric ? 'Numérique' : dist.size > 30 ? 'Texte libre' : raw.length ? 'Catégorie' : 'Vide';
+    return { k, raw, nums, dist, numeric, isId, type };
+  });
+  A.tables.push({ t: 'Champs de la table', h: ['Champ', 'Type détecté', 'Renseignés', 'Valeurs distinctes'], r: prof.map(p => [p.k, p.type, pcs(p.raw.length, n), nf0.format(p.dist.size)]) });
+  const num = prof.filter(p => p.numeric);
+  if (num.length) {
+    A.tables.push({ t: 'Champs numériques', h: ['Champ', 'Minimum', 'Médiane', 'Moyenne', 'Maximum', 'Somme'], r: num.map(p => { const s = p.nums.slice().sort((a, b) => a - b), sm = s.reduce((a, b) => a + b, 0); return [p.k, fmtNum(s[0]), fmtNum(s[Math.floor((s.length - 1) / 2)]), fmtNum(sm / s.length), fmtNum(s[s.length - 1]), fmtNum(sm)]; }) });
+    num.slice(0, 2).forEach(p => { const s = p.nums, mn = Math.min(...s), mx = Math.max(...s), sp = (mx - mn) || 1, hc = new Array(16).fill(0); s.forEach(v => hc[Math.min(15, Math.floor((v - mn) / sp * 16))]++); A.hists.push({ t: 'Distribution de « ' + p.k + ' »', counts: hc, min: mn, max: mx }); });
+  }
+  const cats = prof.filter(p => !p.numeric && !p.isId && p.dist.size >= 2 && p.dist.size <= 30).sort((a, b) => (L.cls && L.cls.field === b.k) - (L.cls && L.cls.field === a.k) || a.dist.size - b.dist.size).slice(0, 3);
+  cats.forEach(p => {
+    const byV = new Map(); F.forEach(f => { const v = f.p[p.k]; if (v == null || String(v).trim() === '') return; const s = typeof v === 'object' ? JSON.stringify(v) : String(v); let e = byV.get(s); if (!e) { e = { n: 0, ha: 0 }; byV.set(s, e); } e.n++; if (f.t === 'P') e.ha += featHa(f); });
+    const rows = [...byV.entries()].sort((a, b) => b[1].n - a[1].n || b[1].ha - a[1].ha), top = rows.slice(0, 12), rest = rows.slice(12);
+    const hasHa = polys.length > 0, tbl = top.map(([v, e]) => [v.slice(0, 60), nf0.format(e.n), pcs(e.n, p.raw.length)].concat(hasHa ? [nf0.format(e.ha)] : []));
+    if (rest.length) tbl.push(['Autres (' + rest.length + ')', nf0.format(rest.reduce((a, [, e]) => a + e.n, 0)), pcs(rest.reduce((a, [, e]) => a + e.n, 0), p.raw.length)].concat(hasHa ? [nf0.format(rest.reduce((a, [, e]) => a + e.ha, 0))] : []));
+    A.tables.push({ t: 'Répartition selon « ' + p.k + ' »', h: ['Valeur', 'Entités', '%'].concat(hasHa ? ['Superficie (ha)'] : []), r: tbl });
+  });
+  const nameF = L.fields.find(k => /^(nom|name|libelle|label|titre|cfcl|concession)/i.test(k)) || L.fields[0];
+  const big = F.filter(f => f.t === 'P' || f.t === 'L').map((f, i) => ({ f, i })).sort((a, b) => (b.f.t === 'P' ? featHa(b.f) : featKm(b.f)) - (a.f.t === 'P' ? featHa(a.f) : featKm(a.f))).slice(0, 5);
+  if (big.length) A.tables.push({ t: 'Plus grandes entités', h: [nameF || 'Entité', big[0].f.t === 'P' ? 'Superficie (ha)' : 'Longueur (km)'], r: big.map(b => [nameF && b.f.p[nameF] != null && String(b.f.p[nameF]) !== '' ? String(b.f.p[nameF]).slice(0, 60) : 'Entité ' + (b.i + 1), b.f.t === 'P' ? nf0.format(featHa(b.f)) : nf1.format(featKm(b.f))]) });
+  const vide = prof.filter(p => n && p.raw.length / n < .5);
+  A.reading.push(nf0.format(n) + ' entité' + (n > 1 ? 's' : '') + ' (' + kinds + ')' + (polys.length ? ', pour ' + nf0.format(haT) + ' ha au total' : '') + (kmT ? ', ' + nf1.format(kmT) + ' km de lignes' : '') + '.');
+  if (cats.length) { const p = cats[0], top = [...p.dist.entries()].sort((a, b) => b[1] - a[1])[0]; A.reading.push('Selon « ' + p.k + ' », la valeur la plus fréquente est « ' + String(top[0]).slice(0, 40) + ' » (' + pcs(top[1], p.raw.length) + ' des entités renseignées).'); A.brief.push('Valeur principale de « ' + p.k + ' » : ' + String(top[0]).slice(0, 30) + ' (' + pcs(top[1], p.raw.length) + ')'); }
+  if (vide.length) A.reading.push('Champs peu renseignés (moins de la moitié) : ' + vide.map(p => p.k).slice(0, 6).join(', ') + '.');
+  A.brief.unshift(nf0.format(n) + ' entité' + (n > 1 ? 's' : '') + (polys.length ? ' · ' + nf0.format(haT) + ' ha' : kmT ? ' · ' + nf1.format(kmT) + ' km' : ''));
+  if (!c && L.feats.length <= 5000) {
+    const rows = []; all().forEach(cf => { if (!bbHit(cfclBB(cf), L.bbox)) return; const bb = cfclBB(cf); const hit = L.feats.filter(f => bbHit(f.bb, bb) && featIn(f, cf)); if (hit.length) rows.push([cf.name, hit.length, hit.reduce((a, f) => a + (f.t === 'P' ? featHa(f) : 0), 0)]); });
+    rows.sort((a, b) => b[1] - a[1]); if (rows.length) A.tables.push({ t: 'Résultat par CFCL', note: 'Entités qui touchent chaque CFCL.', h: ['CFCL', 'Entités', 'Superficie des entités (ha)'], r: rows.slice(0, 20).map(r => [r[0], nf0.format(r[1]), nf0.format(r[2])]) });
+  }
+  return A;
+}
+
+function getAn(L, c) {
+  L._an = L._an || {};
+  const key = (c ? c.id + '|' + c.area + '|' + (c.polys ? c.polys.length : 0) : '') + '|' + (L.cls ? L.cls.field : '');
+  if (!L._an[key]) {
+    let A;
+    try {
+      if (L.type === 'raster') { const m = c ? zoneMask(L, c) : null; A = c && !m ? emptyA('Cette couche ne recouvre aucun pixel de la CFCL.') : analyseRaster(L, m); if (A.pc) { A.pc(); A.pc = null; } }
+      else A = analyseVector(L, c);
+    } catch (e) { A = emptyA('Analyse impossible : ' + String(e && e.message || e).slice(0, 80)); }
+    L._an[key] = A;
+  }
+  return L._an[key];
+}
+
+/* --- affichage --- */
+function histSvg(h) {
+  const w = 300, ht = 80, n = h.counts.length, bw = w / n, mx = Math.max(...h.counts, 1);
+  return `<svg class="chart" viewBox="0 0 ${w} ${ht + 20}" role="img" aria-label="${esc(h.t)}"><line class="ax" x1="0" y1="${ht}" x2="${w}" y2="${ht}"/>${h.counts.map((v, i) => `<rect x="${(i * bw + 1).toFixed(1)}" y="${(ht - v / mx * ht).toFixed(1)}" width="${(bw - 2).toFixed(1)}" height="${(v / mx * ht).toFixed(1)}" style="fill:var(--accent)"/>`).join('')}<text x="0" y="${ht + 14}">${esc(fmtNum(h.min))}</text><text x="${w}" y="${ht + 14}" text-anchor="end">${esc(fmtNum(h.max))}</text></svg>`;
+}
+function renderAnalysis(A) {
+  let h = '';
+  A.warn.forEach(w => { h += `<div class="note">${esc(w)}</div>`; });
+  if (A.kpis.length) h += `<div class="stats">${A.kpis.map(k => `<div class="stat"><small>${esc(k[0])}</small><b>${esc(k[1])}</b>${k[2] ? ' <span>' + esc(k[2]) + '</span>' : ''}</div>`).join('')}</div>`;
+  if (A.reading.length) h += `<div class="sec">Lecture automatique</div><ul class="src" style="color:var(--fg)">${A.reading.map(r => `<li>${esc(r)}</li>`).join('')}</ul>`;
+  if (A.stack) { const tot = A.stack.reduce((a, b) => a + b.v, 0) || 1; h += `<div class="sec">Répartition de la superficie</div><div class="stack" role="img" aria-label="Répartition de la superficie par classe">${A.stack.map(s => `<span title="${esc(s.l)}" style="width:${s.v / tot * 100}%;background:${s.c}"></span>`).join('')}</div>`; }
+  A.hists.forEach(x => { h += `<div class="sec">${esc(x.t)}</div>${histSvg(x)}`; });
+  A.tables.forEach(t => {
+    h += `<div class="sec">${esc(t.t)}</div>${t.note ? `<p class="sub">${esc(t.note)}</p>` : ''}<div class="tbl" style="max-height:340px;overflow:auto"><table style="min-width:0"><thead><tr>${t.h.map(x => `<th>${esc(x)}</th>`).join('')}</tr></thead><tbody>${t.r.map((r, i) => `<tr>${r.map((c, j) => j === 0 ? `<td style="white-space:normal;text-align:left">${t.sw ? `<span class="sw" style="background:${t.sw[i]};display:inline-block;margin-right:6px;vertical-align:-2px"></span>` : ''}${esc(c)}</td>` : `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+  });
+  return h;
+}
+function analysisCsv(L, A, zone) {
+  let t = 'Couche;' + csvEsc(L.name) + '\nZone;' + csvEsc(zone) + '\n\nIndicateur;Valeur;Précision\n';
+  A.kpis.forEach(k => { t += [k[0], k[1], k[2] || ''].map(csvEsc).join(';') + '\n'; });
+  A.tables.forEach(tb => { t += '\n' + csvEsc(tb.t) + '\n' + tb.h.map(csvEsc).join(';') + '\n'; tb.r.forEach(r => { t += r.map(csvEsc).join(';') + '\n'; }); });
+  if (A.reading.length) t += '\nLecture automatique\n' + A.reading.map(csvEsc).join('\n') + '\n';
+  return '﻿' + t;
+}
+const lyType = L => L.type === 'raster' ? (L.rgb ? 'Image' : L.mode === 'cat' ? 'Classes' : 'Continu') : 'Vecteur';
+const importBox = () => `<div class="card"><h3>Importer un raster ou un shapefile</h3><p>GeoTIFF (.tif), shapefile compressé (.zip) ou GeoJSON. L'analyse s'affiche ici dès l'import.</p><label class="f" for="dfile">Fichiers à importer</label><input type="file" id="dfile" accept=".tif,.tiff,.zip,.geojson,.json,image/tiff,application/zip,application/json" multiple></div>`;
+function renderLayerAnalysis() {
+  const box = $('#dmain'); if (!box) return;
+  if (!S.layers.length) { box.innerHTML = `<div class="empty">Aucune couche importée. Ajoutez un GeoTIFF, un GeoJSON ou un shapefile .zip dans l'onglet Couches : son analyse apparaît ici automatiquement.</div>${importBox()}`; return; }
+  const L = layerById(S.lsel) || S.layers[S.layers.length - 1]; S.lsel = L.id;
+  let c = S.dzone ? byId(S.dzone) : null; if (!c) S.dzone = '';
+  const zs = all().filter(x => bbHit(cfclBB(x), L.bbox)), A = getAn(L, c), zname = c ? c.name : 'Toute la couche';
+  const info = L.type === 'raster' ? `Calculs faits sur l'aperçu affiché (${L.meta.shown}). Les superficies sont des estimations.` : `${nf0.format(L.feats.length)} entité${L.feats.length > 1 ? 's' : ''} dans le fichier${L.fields.length ? ', ' + L.fields.length + ' champ' + (L.fields.length > 1 ? 's' : '') : ''}.`;
+  box.innerHTML = importBox() + `<div class="kv"><div><label class="f" for="dlsel">Couche à analyser</label><select id="dlsel">${S.layers.slice().reverse().map(x => `<option value="${x.id}"${x === L ? ' selected' : ''}>${esc(x.name)} (${lyType(x)})</option>`).join('')}</select></div>
+    <div><label class="f" for="dzsel">Zone d'analyse</label><select id="dzsel"><option value="">Toute la couche</option>${zs.map(x => `<option value="${esc(x.id)}"${c && c.id === x.id ? ' selected' : ''}>${esc(x.name)}</option>`).join('')}</select></div></div>
+    <p class="sub" style="margin-top:6px">${esc(info)}</p>${renderAnalysis(A)}
+    <div class="btns"><button class="btn pri" type="button" data-act="dlancsv">Télécharger l'analyse (CSV)</button><button class="btn" type="button" data-act="lzoom" data-id="${L.id}">Zoomer sur la couche</button><button class="btn" type="button" data-act="goleg" data-id="${L.id}">Légende et table</button></div>`;
+}
+function zonalHtml(c) {
+  if (!S.layers.length) return `<div class="sec">Couches importées</div><p class="sub">Les couches ajoutées dans l'onglet Couches sont analysées ici pour cette CFCL.</p>`;
+  const bb = cfclBB(c), Ls = S.layers.filter(L => bbHit(L.bbox, bb));
+  if (!Ls.length) return `<div class="sec">Couches importées</div><p class="sub">Aucune des ${S.layers.length} couche${S.layers.length > 1 ? 's' : ''} importée${S.layers.length > 1 ? 's' : ''} ne recouvre cette CFCL.</p>`;
+  return `<div class="sec">Couches importées dans cette CFCL</div>` + Ls.map(L => { const A = getAn(L, c); return `<div class="card"><h3>${esc(L.name)} <span class="badge">${lyType(L)}</span></h3>${A.brief.map(b => `<p style="margin:2px 0;color:var(--fg)">${esc(b)}</p>`).join('')}<div class="btns" style="margin:8px 0 0"><button class="btn" type="button" data-act="dlzone" data-id="${L.id}" data-c="${esc(c.id)}">Analyse complète</button></div></div>`; }).join('');
+}
+function redoDetail(focusSel) { renderDetail(); if (focusSel) { const f = document.querySelector(focusSel); if (f) f.focus(); } }
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-act]'); if (!b) return; const a = b.dataset.act;
+  if (a === 'dmode') { S.dmode = b.dataset.m; redoDetail('[data-m="' + b.dataset.m + '"]'); }
+  else if (a === 'lan') { S.lsel = b.dataset.id; S.dmode = 'layers'; S.dzone = ''; if (S.tab !== 'detail') setTab('detail'); else renderDetail(); }
+  else if (a === 'dlzone') { S.lsel = b.dataset.id; S.dzone = b.dataset.c; S.dmode = 'layers'; redoDetail(); tabBody.scrollTop = 0; }
+  else if (a === 'gocouches') setTab('couches');
+  else if (a === 'goleg') { S.lsel = b.dataset.id; setTab('couches'); }
+  else if (a === 'dlancsv') { const L = layerById(S.lsel), c = S.dzone ? byId(S.dzone) : null; if (L) saveFile(L.name + ' analyse.csv', analysisCsv(L, getAn(L, c), c ? c.name : 'Toute la couche')); }
+});
+document.addEventListener('change', e => {
+  const t = e.target;
+  if (t.id === 'dlsel') { S.lsel = t.value; S.dzone = ''; redoDetail('#dlsel'); }
+  else if (t.id === 'dzsel') { S.dzone = t.value; redoDetail('#dzsel'); }
+});
+
 /* --- événements --- */
 document.addEventListener('change', e => {
   const t = e.target;
-  if (t.id === 'lfile') { [...t.files].forEach(f => { const n = f.name.toLowerCase(); if (/\.tiff?$/.test(n)) addRaster(f); else if (/\.(zip|geojson|json)$/.test(n)) readGeoFile(f, txt => addVector(f.name, txt)); else toast('Format non pris en charge : ' + f.name); }); t.value = ''; return; }
+  if (t.id === 'lfile' || t.id === 'dfile' || t.id === 'ffile') { [...t.files].forEach(f => { const n = f.name.toLowerCase(); if (/\.tiff?$/.test(n)) addRaster(f); else if (/\.(zip|geojson|json)$/.test(n)) readGeoFile(f, txt => addVector(f.name, txt)); else toast('Format non pris en charge : ' + f.name); }); t.value = ''; return; }
   if (t.id === 'lshowdemo') { S.showDemo = t.checked; buildLayers(); return; }
   if (t.dataset.lvis) { const L = layerById(t.dataset.lvis); L.visible = t.checked; layersChanged(false); }
   else if (t.dataset.lfield !== undefined && t.dataset.lfield) { const L = layerById(t.dataset.lfield); classifyBy(L, t.value); layersChanged(false); const b = $('#clsbox'); if (b) b.innerHTML = vecClassEditor(L); if (!L.cls && t.value) t.value = ''; }
@@ -1462,7 +1763,7 @@ document.addEventListener('click', e => {
   const b = e.target.closest('[data-act]'); if (!b) return; const a = b.dataset.act, L = layerById(b.dataset.id);
   if (a === 'lsel') { S.lsel = b.dataset.id; renderLayersTab(); }
   else if (a === 'lzoom' && L) flyTo(boxTarget(L.bbox));
-  else if (a === 'ldel' && L) { S.layers = S.layers.filter(x => x !== L); if (S.lsel === L.id) S.lsel = S.layers.length ? S.layers[S.layers.length - 1].id : null; if (S.hl && S.hl.lid === L.id) S.hl = null; layersChanged(true); }
+  else if (a === 'ldel' && L) { dropCfcl(L); S.layers = S.layers.filter(x => x !== L); if (S.lsel === L.id) S.lsel = S.layers.length ? S.layers[S.layers.length - 1].id : null; if (S.hl && S.hl.lid === L.id) S.hl = null; layersChanged(true); }
   else if ((a === 'lup' || a === 'ldown') && L) { const i = S.layers.indexOf(L), j = a === 'lup' ? i + 1 : i - 1; if (j >= 0 && j < S.layers.length) { S.layers.splice(i, 1); S.layers.splice(j, 0, L); layersChanged(true); } }
   else if (a === 'dlgeo' && L) saveFile(L.name + '.json', vecGeo(L));
   else if (a === 'dlcsv' && L) saveFile(L.name + '.csv', '﻿' + (L.type === 'vector' ? vecCsv(L) : rasCsv(L)));
