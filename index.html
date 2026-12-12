@@ -1,5 +1,5 @@
-<title>Observatoire CFCL RDC</title>
-<meta name="claude:search" content="Plateforme cartographique interactive pour suivre le couvert forestier et l'occupation du sol des concessions forestières des communautés locales (CFCL) en République démocratique du Congo. On choisit une couche (occupation du sol, perte et gain, couvert), on fait glisser l'année de 2000 à 2025, on compare les CFCL, on importe ses propres limites et couches (GeoTIFF, GeoJSON, shapefile), analysées automatiquement dans l'onglet Détail. Ressemble à Global Forest Watch. Données de démonstration.">
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body><title>Observatoire CFCL RDC</title>
+<meta name="claude:search" content="Plateforme cartographique interactive pour suivre le couvert forestier et l'occupation du sol des concessions forestières des communautés locales (CFCL) en République démocratique du Congo. On choisit une couche (occupation du sol, perte et gain, couvert), on fait glisser l'année de 2000 à 2025, on compare les CFCL, on importe ses propres limites et couches (GeoTIFF, GeoJSON, shapefile), analysées automatiquement dans l'onglet Détail, avec l'occupation du sol suivie année par année (rasters datés ou CSV). Ressemble à Global Forest Watch. Données de démonstration.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
@@ -8,7 +8,7 @@
 :root{
   --bg:#eaf0ed; --surface:#ffffff; --surface2:#f3f7f5; --fg:#12201a; --muted:#53655d; --line:#d2dcd7;
   --accent:#17694a; --accent-fg:#ffffff; --loss:#c63d2a; --gain:#2879b8; --hl:#17694a;
-  --sea:#dbe7ec; --land:#f2f5ee; --coast:#8ea39a; --grid:#bccdd4; --eq:#7fa0ad; --halo:#ffffff; --ol:#2c4439;
+  --sea:#dbe7ec; --land:#f2f5ee; --coast:#8ea39a; --grid:#bccdd4; --eq:#7fa0ad; --halo:#ffffff; --ol:#2c4439; --provline:#1d4a38;
   --lc0:#1b5e37; --lc1:#7db35c; --lc2:#dccb78; --lc3:#e0904f; --lc4:#4a97cf; --lc5:#8c8189;
   --l0:#f3d06b; --l1:#f0a64a; --l2:#e8763a; --l3:#d44a2c; --l4:#b02a24; --l5:#7a1519; --gn:#2b86c5; --fo:#4f8a62; --nf:#d7dcd2;
   --k0:#d7dcd2; --k1:#c9e1b3; --k2:#97cc86; --k3:#5fae6a; --k4:#2f8650; --k5:#145a38;
@@ -20,7 +20,7 @@
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
   --bg:#0c1511; --surface:#141f1a; --surface2:#1a2822; --fg:#e4efe8; --muted:#9bb0a5; --line:#2a3b34;
   --accent:#4fbf8a; --accent-fg:#06150e; --loss:#ee6a50; --gain:#5aa9e6; --hl:#4fbf8a;
-  --sea:#0b1a22; --land:#1a2a23; --coast:#4a6659; --grid:#24363f; --eq:#3c5a68; --halo:#0c1511; --ol:#cfe3d7;
+  --sea:#0b1a22; --land:#1a2a23; --coast:#4a6659; --grid:#24363f; --eq:#3c5a68; --halo:#0c1511; --ol:#cfe3d7; --provline:#b9e6cf;
   --lc0:#2f8a52; --lc1:#8fc46a; --lc2:#d6c273; --lc3:#e2965a; --lc4:#5aa8de; --lc5:#9b909a;
   --l0:#f6dc82; --l1:#f3b25b; --l2:#ee8548; --l3:#e05a3a; --l4:#c23a30; --l5:#8f2227; --gn:#4a9ad8; --fo:#3b7a53; --nf:#2b3b34;
   --k0:#2b3b34; --k1:#3d6a49; --k2:#4f8f5a; --k3:#5fae6a; --k4:#7bc983; --k5:#a6e3a0;
@@ -31,7 +31,7 @@
 :root[data-theme="dark"]{
   --bg:#0c1511; --surface:#141f1a; --surface2:#1a2822; --fg:#e4efe8; --muted:#9bb0a5; --line:#2a3b34;
   --accent:#4fbf8a; --accent-fg:#06150e; --loss:#ee6a50; --gain:#5aa9e6; --hl:#4fbf8a;
-  --sea:#0b1a22; --land:#1a2a23; --coast:#4a6659; --grid:#24363f; --eq:#3c5a68; --halo:#0c1511; --ol:#cfe3d7;
+  --sea:#0b1a22; --land:#1a2a23; --coast:#4a6659; --grid:#24363f; --eq:#3c5a68; --halo:#0c1511; --ol:#cfe3d7; --provline:#b9e6cf;
   --lc0:#2f8a52; --lc1:#8fc46a; --lc2:#d6c273; --lc3:#e2965a; --lc4:#5aa8de; --lc5:#9b909a;
   --l0:#f6dc82; --l1:#f3b25b; --l2:#ee8548; --l3:#e05a3a; --l4:#c23a30; --l5:#8f2227; --gn:#4a9ad8; --fo:#3b7a53; --nf:#2b3b34;
   --k0:#2b3b34; --k1:#3d6a49; --k2:#4f8f5a; --k3:#5fae6a; --k4:#7bc983; --k5:#a6e3a0;
@@ -62,11 +62,12 @@ button{cursor:pointer}
 .mapwrap{position:relative;min-height:0;overflow:hidden}
 #map{width:100%;height:100%;display:block;background:var(--sea);touch-action:none;cursor:grab;user-select:none}
 #map:active{cursor:grabbing}
-.land{fill:var(--land);stroke:var(--coast);stroke-width:1.2;vector-effect:non-scaling-stroke}
+.land{fill:var(--land);stroke:var(--ol);stroke-width:2;vector-effect:non-scaling-stroke}
 .gl{stroke:var(--grid);stroke-width:1;vector-effect:non-scaling-stroke;opacity:.75}
 .gl.eq{stroke:var(--eq);opacity:1;stroke-dasharray:6 4}
 .glt{fill:var(--muted);font-family:var(--font-body);font-weight:500}
-.provb{fill:none;stroke:var(--coast);stroke-width:.9;vector-effect:non-scaling-stroke;stroke-dasharray:5 3;opacity:.8;pointer-events:none}
+.provb{fill:none;stroke:var(--provline);stroke-width:1.7;vector-effect:non-scaling-stroke;stroke-linejoin:round;pointer-events:none}
+.provh{fill:none;stroke:var(--halo);stroke-width:4;vector-effect:non-scaling-stroke;stroke-linejoin:round;opacity:.65;pointer-events:none}
 .drw{fill:color-mix(in srgb,var(--accent) 22%,transparent);stroke:var(--accent);stroke-width:2;vector-effect:non-scaling-stroke;pointer-events:none}
 .drp{fill:var(--surface);stroke:var(--accent);stroke-width:2;vector-effect:non-scaling-stroke;pointer-events:none}
 .drp.f{fill:var(--accent)}
@@ -105,7 +106,7 @@ tr.trow.on td{box-shadow:inset 0 0 0 1px var(--accent)}
 .bmmenu{position:absolute;z-index:4;top:10px;right:56px;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:9px 12px;box-shadow:var(--shadow);font-size:13px;display:grid;gap:5px;max-width:calc(100% - 76px)}
 .bmmenu label{display:flex;gap:7px;align-items:center}.bmmenu small{color:var(--muted);max-width:230px}
 .attr{position:absolute;right:10px;bottom:44px;z-index:2;font-size:10.5px;color:var(--fg);background:color-mix(in srgb,var(--surface) 85%,transparent);padding:2px 6px;border-radius:6px;max-width:min(70%,420px)}
-.hasbase .land{fill:none;stroke:#fff;stroke-width:1.6}.hasbase .gl{opacity:.3}.hasbase .glt{fill:#fff;stroke:#000;stroke-width:.4;paint-order:stroke}
+.hasbase .land{fill:none;stroke:#fff;stroke-width:2.2}.hasbase .provb{stroke:#ffe08a;stroke-width:2}.hasbase .provh{stroke:#000;opacity:.45}.hasbase .gl{opacity:.3}.hasbase .glt{fill:#fff;stroke:#000;stroke-width:.4;paint-order:stroke}
 .pv{fill:var(--muted);font-family:var(--font-body);font-weight:500;text-anchor:middle;opacity:.8;pointer-events:none;letter-spacing:.04em}
 .c0{fill:var(--lc0)}.c1{fill:var(--lc1)}.c2{fill:var(--lc2)}.c3{fill:var(--lc3)}.c4{fill:var(--lc4)}.c5{fill:var(--lc5)}
 .l0{fill:var(--l0)}.l1{fill:var(--l1)}.l2{fill:var(--l2)}.l3{fill:var(--l3)}.l4{fill:var(--l4)}.l5{fill:var(--l5)}
@@ -285,6 +286,7 @@ ul.src li{margin:3px 0}
           <label><input type="radio" name="bm" value="none"> Simple (sans image)</label>
           <label><input type="radio" name="bm" value="osm"> OpenStreetMap</label>
           <label><input type="radio" name="bm" value="sat"> Image satellite (Esri)</label>
+          <div id="bmbases" style="display:grid;gap:5px"></div>
           <small id="bmnote">Les fonds en ligne se chargent depuis internet.</small>
         </div>
         <div class="attr" id="attr" hidden></div>
@@ -463,7 +465,7 @@ const ctr = c => c.demo ? [c.lon, c.lat] : [(c.bbox[0] + c.bbox[2]) / 2, (c.bbox
 /* ---------- Séries et indicateurs ---------- */
 function series(cf) {
   const e = S.ext[cf.id];
-  if (e) {
+  if (e && (Object.keys(e.loss || {}).length || Object.keys(e.gain || {}).length || e.forest)) {
     const loss = new Float64Array(NY), gain = new Float64Array(NY);
     for (const y in e.loss) if (y >= Y0 && y <= Y1) loss[y - Y0] = e.loss[y];
     for (const y in e.gain) if (y >= Y0 && y <= Y1) gain[y - Y0] = e.gain[y];
@@ -782,8 +784,8 @@ function lineChart(items, Y) {
   for (let v = 0; v <= mx; v += mx / 4) h += `<line class="${v ? 'gr' : 'ax'}" x1="${l}" x2="${W - r}" y1="${Yp(v)}" y2="${Yp(v)}"/><text x="${l - 5}" y="${Yp(v) + 3}" text-anchor="end">${nf0.format(v)} %</text>`;
   for (let yr = 2005; yr <= 2025; yr += 5) h += `<text x="${X(yr - 2001)}" y="${H - 6}" text-anchor="middle">${yr}</text>`;
   const xs = X(clamp(Y, 2001, 2025) - 2001); h += `<line class="cr" x1="${xs}" x2="${xs}" y1="${t}" y2="${t + ph}"/>`;
-  items.forEach((it, n) => {
-    const cl = 's' + (n + 1), py = clamp(Y, 2001, 2025) - 2001;
+  items.forEach((it, k) => {
+    const n = it.n != null ? it.n : k, cl = 's' + (n + 1), py = clamp(Y, 2001, 2025) - 2001;
     h += `<path class="ln ${cl}" fill="none" d="M${it.pts.slice(0, py + 1).map((v, i) => X(i) + ' ' + Yp(v)).join('L')}"/>`;
     if (py < 24) h += `<path class="lnd ${cl}" d="M${it.pts.slice(py).map((v, i) => X(py + i) + ' ' + Yp(v)).join('L')}"/>`;
     h += `<circle class="${cl}" cx="${X(py)}" cy="${Yp(it.pts[py])}" r="3.6"/>`;
@@ -852,7 +854,7 @@ function renderRows() {
 function renderDetail() {
   const root = $('#detbody'); if (!root) return;
   const nl = S.layers.length;
-  root.innerHTML = `<div class="seg" role="group" aria-label="Contenu du détail" style="margin-bottom:12px"><button type="button" data-act="dmode" data-m="cfcl" aria-pressed="${S.dmode !== 'layers'}">CFCL</button><button type="button" data-act="dmode" data-m="layers" aria-pressed="${S.dmode === 'layers'}">Couches importées${nl ? ' (' + nl + ')' : ''}</button></div><div id="dmain"></div>`;
+  root.innerHTML = `<div class="seg" role="group" aria-label="Contenu du détail" style="margin-bottom:12px"><button type="button" data-act="dmode" data-m="cfcl" aria-pressed="${S.dmode !== 'layers'}">CFCL</button><button type="button" data-act="dmode" data-m="layers" aria-pressed="${S.dmode === 'layers'}">Couches importées${nl ? ' (' + nl + ')' : ''}</button></div>${figToggle()}<div id="dmain"></div>`;
   if (S.dmode === 'layers') renderLayerAnalysis(); else renderDetailCfcl();
 }
 function renderDetailCfcl() {
@@ -863,8 +865,8 @@ function renderDetailCfcl() {
   let h = `<div class="dh"><h2>${esc(c.name)}</h2><p>${esc(c.prov || 'Province non renseignée')}${c.create ? ' · créée en ' + c.create : ''} · ${nf0.format(c.area)} ha${c.demo ? ' · code ' + esc(c.id) : ''}</p></div>
   <div class="btns"><button class="btn pri" type="button" data-act="zoom">Zoomer sur la CFCL</button><button class="btn" type="button" data-act="copyone">Copier la série (CSV)</button><button class="btn" type="button" data-act="tocmp">Comparer</button>${c.demo ? '<button class="btn" type="button" data-act="demoone" data-id="' + esc(c.id) + '">Retirer cette CFCL d\'exemple</button>' : ''}${c.user ? '<button class="btn" type="button" data-act="fedit" data-id="' + esc(c.id) + '">Modifier la fiche</button>' : ''}</div>${ficheTable(c)}`;
   if (!s) {
-    h += `<div class="note">Cette CFCL n'a pas encore de statistiques de perte et de gain. Ajoutez un fichier CSV (colonnes id, annee, perte_ha, gain_ha) dans l'onglet Données pour afficher les courbes.</div>`;
-    box.innerHTML = h + zonalHtml(c); return;
+    h += `<div class="note">Cette CFCL n'a pas encore de statistiques de perte et de gain. Ajoutez un fichier CSV (colonnes id, annee, perte_ha, gain_ha) dans l'onglet Données pour afficher les courbes. L'occupation du sol par année s'affiche plus bas dès que vous importez des rasters datés ou un CSV de superficies par classe.</div>`;
+    box.innerHTML = h + lcHtml(c) + zonalHtml(c); return;
   }
   const u = cum(c, Y), remain = s.forest - u.loss + u.gain;
   h += `<div class="stats">
@@ -872,7 +874,7 @@ function renderDetailCfcl() {
     <div class="stat"><small>Perte 2001 à ${Y}</small><b style="color:var(--loss)">${nf0.format(u.loss)} ha</b> <span>${nf1.format(u.pct)} %</span></div>
     <div class="stat"><small>Gain jusqu'en ${Y}</small><b style="color:var(--gain)">${nf0.format(u.gain)} ha</b></div>
     <div class="stat"><small>Couvert estimé en ${Y}</small><b>${nf0.format(remain)} ha</b> <span>${nf1.format(remain / c.area * 100)} % de la CFCL</span></div></div>
-  <div class="sec">Perte et gain par année</div><div class="cleg"><span><i style="background:var(--loss)"></i>Perte</span><span><i style="background:var(--gain)"></i>Gain</span><span>Les années après ${Y} sont estompées</span></div>${barChart(c, s, Y)}`;
+  ${lossGainFigure(c, s, Y, u)}`;
   if (c.demo && !S.ext[c.id]) {
     const lc = lcAt(c, Y), tot = lc.reduce((a, b) => a + b, 0);
     h += `<div class="sec">Occupation du sol en ${Y}</div><div class="stack" role="img" aria-label="Répartition de l'occupation du sol">${lc.map((v, i) => `<span style="width:${v / tot * 100}%;background:var(--lc${i})"></span>`).join('')}</div>` +
@@ -888,24 +890,31 @@ function renderDetailCfcl() {
       `</div><p class="sub">Ce comparatif décrit une évolution. Il ne prouve pas à lui seul l'effet de la CFCL.</p>`;
   }
   if (s.src === 'csv') h += `<p class="sub">Statistiques issues de votre fichier CSV.</p>`; else h += `<p class="sub">Pixels et statistiques de démonstration, générés pour illustrer la plateforme.</p>`;
-  box.innerHTML = h + zonalHtml(c);
+  box.innerHTML = h + lcHtml(c) + zonalHtml(c);
 }
 function compareShell() {
-  const opts = id => `<option value="">Aucune</option>` + all().filter(c => series(c)).map(c => `<option value="${esc(c.id)}"${c.id === id ? ' selected' : ''}>${esc(c.name)}</option>`).join('');
-  return `<p class="sub">Choisissez jusqu'à trois CFCL pour comparer leur perte cumulée.</p><div class="cmp">${[0, 1, 2].map(i => `<div><label class="f" for="cm${i}">CFCL ${i + 1}</label><select id="cm${i}">${opts(S.cmp[i])}</select></div>`).join('')}</div><div id="cmpout"></div>`;
+  const opts = id => `<option value="">Aucune</option>` + all().map(c => `<option value="${esc(c.id)}"${c.id === id ? ' selected' : ''}>${esc(c.name)}</option>`).join('');
+  return `<p class="sub">Choisissez jusqu'à trois CFCL, y compris vos CFCL importées ou enregistrées, pour comparer leur perte cumulée et leur occupation du sol.</p><div class="cmp">${[0, 1, 2].map(i => `<div><label class="f" for="cm${i}">CFCL ${i + 1}</label><select id="cm${i}">${opts(S.cmp[i])}</select></div>`).join('')}</div><div id="cmpout"></div>`;
 }
 function bindCompare() { [0, 1, 2].forEach(i => { $('#cm' + i).onchange = e => { S.cmp[i] = e.target.value; renderCompare(); }; }); }
 function renderCompare() {
   const box = $('#cmpout'); if (!box) return;
   const items = [];
-  S.cmp.forEach(id => { const c = id && byId(id); if (!c) return; const s = series(c); if (!s || !s.forest) return; let a = 0; const pts = Array.from({ length: 25 }, (_, i) => { a += s.loss[i + 1]; return a / s.forest * 100; }); items.push({ c, name: c.name, create: c.create, pts }); });
+  S.cmp.forEach(id => {
+    const c = id && byId(id); if (!c) return; const s = series(c); let pts = null, kind = '', f0 = null, f1 = null;
+    if (s && s.forest) { let a = 0; pts = Array.from({ length: 25 }, (_, i) => { a += s.loss[i + 1]; return a / s.forest * 100; }); kind = 'stats'; f0 = s.forest; }
+    else { const l = lcCmpPts(c); if (l) { pts = l.pts; kind = 'lc'; f0 = l.forest0; f1 = l.f1; } }
+    items.push({ c, name: c.name, create: c.create, pts, kind, s, f0, f1 });
+  });
   if (!items.length) { box.innerHTML = '<div class="empty">Aucune CFCL sélectionnée.</div>'; return; }
-  const Y = S.year;
-  box.innerHTML = `<div class="cleg">${items.map((it, n) => `<span><i style="background:var(--s${n + 1})"></i>${esc(it.name)}</span>`).join('')}</div>${lineChart(items, Y)}
-  <p class="sub">Trait plein jusqu'en ${Y}, pointillé ensuite. Le cercle marque l'année de création.</p>
+  const Y = S.year, drawn = items.filter(it => it.pts);
+  const pctAt = it => it.pts ? nf1.format(it.kind === 'stats' ? cum(it.c, Y).pct : it.pts[clamp(Y, 2001, 2025) - 2001]) : '—';
+  box.innerHTML = (drawn.length ? `<div class="cleg">${items.map((it, n) => it.pts ? `<span><i style="background:var(--s${n + 1})"></i>${esc(it.name)}</span>` : '').join('')}</div>${lineChart(drawn.map(it => Object.assign({}, it, { n: items.indexOf(it) })), Y)}
+  <p class="sub">Trait plein jusqu'en ${Y}, pointillé ensuite. Le cercle marque l'année de création.${drawn.some(it => it.kind === 'lc') ? " Pour les CFCL sans statistiques de perte, la courbe est déduite du couvert forestier de l'occupation du sol, avec une évolution supposée régulière entre deux dates." : ''}</p>` : '<p class="note">Aucune de ces CFCL n\'a encore de statistiques de perte ni de séries d\'occupation du sol. Ajoutez un CSV dans l\'onglet Données ou des rasters datés dans l\'onglet Fiche pour afficher les courbes.</p>') + `
   <div class="tbl"><table><thead><tr><th></th>${items.map(it => `<th>${esc(it.name.replace('Exemple ', ''))}</th>`).join('')}</tr></thead><tbody>
-  ${[['Surface (ha)', it => nf0.format(it.c.area)], ['Création', it => it.c.create || '—'], ['Couvert 2000 (ha)', it => nf0.format(series(it.c).forest)], ['Perte cumulée (%)', it => nf1.format(cum(it.c, Y).pct)], ['Gain cumulé (ha)', it => nf0.format(cum(it.c, Y).gain)],
-    ['Avant création (%/an)', it => { const b = beforeAfter(it.c); return b && b.b != null ? nf2.format(b.b) : '—'; }], ['Après création (%/an)', it => { const b = beforeAfter(it.c); return b ? nf2.format(b.a) : '—'; }]]
+  ${[['Surface (ha)', it => nf0.format(it.c.area)], ['Province', it => esc(it.c.prov || '—')], ['Création', it => it.c.create || '—'], ['Couvert initial (ha)', it => it.f0 ? nf0.format(it.f0) : '—'], ['Perte cumulée (%)', it => pctAt(it)], ['Gain cumulé (ha)', it => it.s ? nf0.format(cum(it.c, Y).gain) : '—'],
+    ['Couvert à la dernière date (ha)', it => it.f1 ? nf0.format(it.f1) : '—'],
+    ['Avant création (%/an)', it => { const b = it.s && beforeAfter(it.c); return b && b.b != null ? nf2.format(b.b) : '—'; }], ['Après création (%/an)', it => { const b = it.s && beforeAfter(it.c); return b ? nf2.format(b.a) : '—'; }]]
     .map(r => `<tr><td>${r[0]}</td>${items.map(it => `<td>${r[1](it)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
 }
 function dataShell() {
@@ -919,15 +928,16 @@ function dataShell() {
     <input type="file" id="gfile" accept=".zip,.geojson,.json,application/zip,application/geo+json,application/json" aria-label="Shapefile zip ou GeoJSON">
     <label class="f" for="gtxt" style="margin-top:8px">Ou collez le GeoJSON</label><textarea id="gtxt" rows="4" placeholder='{"type":"FeatureCollection","features":[…]}'></textarea>
     <div class="btns" style="margin:8px 0 0"><button class="btn pri" type="button" data-act="addgeo">Ajouter à la carte</button><button class="btn" type="button" data-act="samplegeo">Charger un exemple</button><button class="btn" type="button" data-act="cleargeo">Retirer mes limites</button></div></div>
-  <div class="card"><h3>Fond de carte</h3><p>Contour de la RDC et anciennes provinces (11) : Natural Earth, domaine public, simplifié. Pour les 26 provinces actuelles, importez une couche ADM1 en GeoJSON ou en .zip (par exemple geoBoundaries ou HDX).</p>
+  <div class="card"><h3>Fond de carte</h3><p>Contour de la RDC et anciennes provinces (11) : Natural Earth, domaine public, simplifié. Pour les 26 provinces actuelles, téléchargez la couche ADM1 (limites de provinces) en shapefile .zip ou GeoJSON, par exemple sur gisgeeks.com, HDX ou geoBoundaries, puis importez-la ici avec « Les provinces ». Elle est simplifiée à l'import et mémorisée sur cet appareil. Les noms de provinces sont lus dans le champ ADM1_FR, adm1_name, NAME_1, shapeName, nom ou province.</p>
     <label class="f" for="bkind">Cette couche remplace</label><select id="bkind"><option value="prov">Les provinces</option><option value="country">Le contour du pays</option><option value="both">Provinces et contour du pays</option></select>
     <input type="file" id="bfile" accept=".zip,.geojson,.json" aria-label="Fond de carte" style="margin-top:8px">
-    <div class="btns" style="margin:8px 0 0"><button class="btn" type="button" data-act="baseres">Rétablir le fond d'origine</button></div></div>
-  <div class="card"><h3>Importer des statistiques (CSV)</h3><p>Colonnes : id (ou nom), annee, perte_ha, gain_ha, foret_2000_ha. Séparateur virgule ou point-virgule. Une ligne sans année peut porter le couvert de 2000.</p>
+    <div class="btns" style="margin:8px 0 0"><button class="btn" type="button" data-act="baseres">Utiliser le fond d'origine</button></div><div id="blist"></div></div>
+  <div class="card"><h3>Importer des statistiques (CSV)</h3><p>Deux formats, au choix. Perte et gain : id (ou nom), annee, perte_ha, gain_ha, foret_2000_ha. Occupation du sol : id (ou nom), annee, classe, superficie_ha, avec une ligne par classe et par année. Séparateur virgule ou point-virgule. L'id doit être celui de la CFCL. Les résultats s'affichent seuls dans l'onglet Détail.</p>
     <input type="file" id="cfile" accept=".csv,text/csv,text/plain" aria-label="Fichier CSV">
-    <label class="f" for="ctxt" style="margin-top:8px">Ou collez le CSV</label><textarea id="ctxt" rows="4" placeholder="id;annee;perte_ha;gain_ha"></textarea>
-    <div class="btns" style="margin:8px 0 0"><button class="btn pri" type="button" data-act="addcsv">Appliquer</button><button class="btn" type="button" data-act="samplecsv">Charger un exemple</button></div>
+    <label class="f" for="ctxt" style="margin-top:8px">Ou collez le CSV</label><textarea id="ctxt" rows="4" placeholder="id;annee;classe;superficie_ha"></textarea>
+    <div class="btns" style="margin:8px 0 0"><button class="btn pri" type="button" data-act="addcsv">Appliquer</button><button class="btn" type="button" data-act="samplecsv">Exemple perte et gain</button><button class="btn" type="button" data-act="samplelc">Exemple occupation du sol</button></div>
     <div class="log" id="implog" aria-live="polite"></div></div>
+  ${projCard()}
   <div class="card"><h3>Exporter</h3><p>Le tableau des CFCL à l'année affichée, ou leurs limites.</p>
     <div class="btns" style="margin:0 0 8px"><button class="btn" type="button" data-act="expcsv">Copier le tableau (CSV)</button><button class="btn" type="button" data-act="expgeo">Copier les limites (GeoJSON)</button></div>
     <textarea id="expout" rows="3" readonly placeholder="Le texte exporté apparaît ici."></textarea></div>
@@ -936,8 +946,9 @@ function dataShell() {
     <p style="margin-top:8px">Les fonds de carte et tuiles externes ne se chargent pas dans cette page. Sur votre propre serveur, remplacez le dessin vectoriel par MapLibre GL et des tuiles raster ou vectorielles.</p></div>`;
 }
 function bindData() {
+  { const pf = $('#pjfile'); if (pf) pf.onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; readFile(f, async t => { try { await loadProject(JSON.parse(t), false); setTab('data'); } catch (_) { toast('Fichier de projet illisible'); } }); }; }
   $('#gfile').onchange = e => { readGeoFile(e.target.files[0], t => addGeo(t)); e.target.value = ''; };
-  $('#bfile').onchange = e => { const k = $('#bkind').value; readGeoFile(e.target.files[0], t => applyBase(k, t)); e.target.value = ''; };
+  $('#bfile').onchange = e => { const k = $('#bkind').value, f0 = e.target.files[0]; readGeoFile(f0, t => applyBase(k, t, f0 && f0.name)); e.target.value = ''; }; renderBList();
   $('#cfile').onchange = e => readFile(e.target.files[0], t => { $('#ctxt').value = t; });
   $('#embhide').onchange = e => { S.embedHide = e.target.checked; updateEmbed(); };
   updateEmbed();
@@ -987,9 +998,9 @@ function addGeo(txt) {
 function addCsv(txt) {
   const lines = txt.replace(/\r/g, '').split('\n').filter(l => l.trim()); if (lines.length < 2) { log('Fichier vide ou sans ligne de données.'); return; }
   const dl = lines[0].includes(';') ? ';' : lines[0].includes('\t') ? '\t' : ',';
-  const norm = s => s.trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9_]/g, '');
+  const norm = s => s.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9_]/g, '');
   const hd = lines[0].split(dl).map(norm), ix = n => hd.findIndex(h => n.includes(h));
-  const iId = ix(['id', 'code']), iNm = ix(['nom', 'name']), iY = ix(['annee', 'year']), iL = ix(['perte_ha', 'loss_ha', 'perte']), iG = ix(['gain_ha', 'gain']), iF = ix(['foret_2000_ha', 'forest_2000_ha']);
+  const iId = ix(['id', 'code']), iNm = ix(['nom', 'name']), iY = ix(['annee', 'year']), iL = ix(['perte_ha', 'loss_ha', 'perte']), iG = ix(['gain_ha', 'gain']), iF = ix(['foret_2000_ha', 'forest_2000_ha']), iC = ix(['classe', 'class', 'occupation', 'categorie', 'libelle']), iS = ix(['superficie_ha', 'surface_ha', 'area_ha', 'ha', 'superficie', 'surface']);
   if (iId < 0 && iNm < 0) { log('Colonne id ou nom introuvable.'); return; }
   const miss = new Set(), ok = new Set(); let rows = 0;
   lines.slice(1).forEach(l => {
@@ -997,6 +1008,7 @@ function addCsv(txt) {
     const c = all().find(x => x.id.toLowerCase() === key.toLowerCase() || x.name.toLowerCase() === key.toLowerCase()); if (!c) { miss.add(key); return; }
     const e = S.ext[c.id] || (S.ext[c.id] = { loss: {}, gain: {}, forest: 0 }); const num = v => { const x = parseFloat(String(v || '').replace(',', '.')); return isFinite(x) ? x : 0; };
     const y = parseInt(iY >= 0 ? p[iY] : '', 10);
+    if (iC >= 0 && iS >= 0) { const lab = (p[iC] || '').trim(); if (lab && y >= 1900 && y <= 2100) { e.lc = e.lc || {}; (e.lc[y] = e.lc[y] || {})[lab] = num(p[iS]); ok.add(c.id); rows++; } return; }
     if (iF >= 0 && num(p[iF])) e.forest = num(p[iF]);
     if (y >= Y0 && y <= Y1) { if (iL >= 0) e.loss[y] = num(p[iL]); if (iG >= 0) e.gain[y] = num(p[iG]); }
     ok.add(c.id); rows++;
@@ -1020,7 +1032,7 @@ function oneCsv(c) { const s = series(c); if (!s) return ''; let t = 'annee;pert
 /* ---------- Fond de carte réel ---------- */
 let BASE = BASEGEO;
 const pathR = rs => rs.map(r => 'M' + r.map(q => q[0] + ' ' + (-q[1])).join('L') + 'Z').join('');
-function drawBase() { $('#drc').setAttribute('d', pathR(BASE.country)); $('#provb').innerHTML = BASE.prov.map(p => `<path class="provb" d="${pathR(p.r)}"/>`).join(''); }
+function drawBase() { $('#drc').setAttribute('d', pathR(BASE.country)); $('#provb').innerHTML = BASE.prov.map(p => `<path class="provh" d="${pathR(p.r)}"/>`).join('') + BASE.prov.map(p => `<path class="provb" d="${pathR(p.r)}"/>`).join(''); }
 function pip(x, y, ring) { let c = false; for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) { const a = ring[i], b = ring[j]; if ((a[1] > y) !== (b[1] > y) && x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; }
 function provOf(lon, lat) { for (const p of BASE.prov) for (const r of p.r) if (pip(lon, lat, r)) return p.n; return ''; }
 function inCountry(lon, lat) { return BASE.country.some(r => pip(lon, lat, r)); }
@@ -1038,19 +1050,32 @@ function geomInfo(polys) {
   const c = big ? ringCentroid(big) : [(bb[0] + bb[2]) / 2, (bb[1] + bb[3]) / 2];
   return { ha: km2 * 100, perKm: per, bbox: bb, lon: c[0], lat: c[1] };
 }
-const PNAMES = ['shapeName', 'NAME_1', 'name', 'NAME', 'nom', 'NOM', 'admin1Name', 'ADM1_FR', 'ADM1_NAME', 'ADM1_EN'];
-function applyBase(kind, txt) {
+const PNAMES = ['adm1_fr', 'adm1_name', 'adm1name', 'admin1name', 'name_1', 'shapename', 'nom_prov', 'province', 'nom', 'name_fr', 'adm1_en', 'name', 'admin1', 'libelle', 'label'];
+const pkey = pr => { for (const n of PNAMES) { const x = Object.keys(pr).find(k => k.toLowerCase() === n); if (x && pr[x] != null && String(pr[x]).trim() !== '') return x; } return null; };
+function simp(r, tol) {
+  if (r.length < 12) return r; const keep = new Uint8Array(r.length); keep[0] = keep[r.length - 1] = 1; const st = [[0, r.length - 1]];
+  while (st.length) {
+    const [a, b] = st.pop(); let md = 0, mi = -1; const ax = r[a][0], ay = r[a][1], bx = r[b][0], by = r[b][1], dx = bx - ax, dy = by - ay, L2 = dx * dx + dy * dy;
+    for (let i = a + 1; i < b; i++) { let d; if (!L2) d = Math.hypot(r[i][0] - ax, r[i][1] - ay); else { const u = Math.max(0, Math.min(1, ((r[i][0] - ax) * dx + (r[i][1] - ay) * dy) / L2)); d = Math.hypot(r[i][0] - (ax + u * dx), r[i][1] - (ay + u * dy)); } if (d > md) { md = d; mi = i; } }
+    if (md > tol && mi > 0) { keep[mi] = 1; st.push([a, mi], [mi, b]); }
+  }
+  const o = r.filter((_, i) => keep[i]); return o.length > 3 ? o : r;
+}
+function applyBase(kind, txt, name) {
   let g; try { g = JSON.parse(txt); } catch (e) { toast('GeoJSON invalide'); return; }
   const fs = featsOf(g).filter(f => f && f.geometry);
   const ext = f => polysOfGeom(f.geometry).map(p => p[0]).filter(r => r && r.length > 3 && r.every(q => isFinite(q[0]) && isFinite(q[1])));
   if (kind === 'country') {
     const rs = fs.flatMap(ext); if (!rs.length) { toast('Aucun polygone trouvé'); return; } BASE = { country: rs, prov: BASE.prov };
   } else {
-    const pv = fs.map(f => { const rs = ext(f), pr = f.properties || {}, k = PNAMES.find(n => pr[n]); let big = rs[0], ba = -1; rs.forEach(r => { const a = ringKm2(r); if (a > ba) { ba = a; big = r; } }); return rs.length ? { n: String(k ? pr[k] : 'Province'), c: ringCentroid(big).map(v => +v.toFixed(2)), r: rs } : null; }).filter(Boolean);
+    const pv = fs.map(f => { const rs = ext(f), pr = f.properties || {}, k = pkey(pr); let big = rs[0], ba = -1; rs.forEach(r => { const a = ringKm2(r); if (a > ba) { ba = a; big = r; } }); return rs.length ? { n: String(k ? pr[k] : 'Province'), c: ringCentroid(big).map(v => +v.toFixed(2)), r: rs } : null; }).filter(Boolean);
     if (!pv.length) { toast('Aucune province trouvée'); return; }
     const all0 = pv.flatMap(p => p.r); BASE = { country: kind === 'both' ? all0 : BASE.country, prov: pv };
   }
-  drawBase(); updateView(); toast('Fond de carte remplacé');
+  BASE = { country: BASE.country.map(r => simp(r, .003)), prov: BASE.prov.map(p => ({ n: p.n, c: p.c, r: p.r.map(r => simp(r, .003)) })) };
+  const ent = { id: 'b' + Date.now().toString(36), name: (name ? String(name).replace(/\.[a-z0-9]+$/i, '') : 'Fond importé').slice(0, 40), del: false, country: BASE.country, prov: BASE.prov };
+  BASES.push(ent); S.baseId = ent.id; BASE = ent; const kept = saveBases(); drawBase(); updateView(); renderBm(); renderBList();
+  toast('Fond de carte ajouté : ' + BASE.prov.length + ' provinces' + (kept ? ", mémorisé sur cet appareil. Choisissez-le dans le bouton des fonds de la carte." : ' (trop volumineux pour être mémorisé)'));
 }
 
 /* shapefile .zip */
@@ -1075,12 +1100,28 @@ function readGeoFile(f, cb) {
 
 /* ---------- Persistance locale ---------- */
 const KEY = 'obs-cfcl-rdc-v1';
-function persist() { try { localStorage.setItem(KEY, JSON.stringify({ user: S.user, ext: S.ext, v: 2, nodemo: S.nodemo || false, dh: S.demoHidden, dg: S.demoGone })); } catch (_) {} }
-function restore() {
+function persist() { let j; try { j = JSON.stringify({ tf: S.trashF, user: S.user.filter(c => !c.pub), ext: Object.fromEntries(Object.entries(S.ext).filter(([k]) => { const c = S.user.find(x => x.id === k); return !(c && c.pub); })), v: 2, nodemo: S.nodemo || false, dh: S.demoHidden, dg: S.demoGone }); } catch (_) { return; }
+  let okLs = true; try { localStorage.setItem(KEY, j); } catch (_) { okLs = false; try { localStorage.removeItem(KEY); } catch (_) {} }
+  idbPut('data', j, '__state').then(() => { if (!okLs && !persist.warned) { persist.warned = 1; } }).catch(() => {});
+}
+async function recoverState() {
+  try { if (localStorage.getItem(KEY)) return; } catch (_) {}
+  const j = await idbGet('data', '__state'); if (!j) return;
+  try { localStorage.setItem(KEY, j); } catch (_) {}
+  restore(j); try { schedule(true); } catch (_) {}
+}
+async function recoverBases() {
+  try { if (localStorage.getItem(BSKEY)) return; } catch (_) {}
+  const j = await idbGet('data', '__bases'); if (!j) return;
+  try { localStorage.setItem(BSKEY, j); } catch (_) {}
+  try { loadBases(j); drawBase(); renderBm(); } catch (_) {}
+}
+try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (_) {}
+function restore(raw) {
   try {
-    const d = JSON.parse(localStorage.getItem(KEY) || 'null'); if (!d) { S.nodemo = true; rebuildCF(); S.cmp = []; return; }
+    const d = JSON.parse(raw || localStorage.getItem(KEY) || 'null'); if (!d) { S.nodemo = true; rebuildCF(); S.cmp = []; return; }
     (d.user || []).forEach(c => { if (c && c.id && c.polys && c.bbox) { c.sizeDeg = Math.max(c.bbox[2] - c.bbox[0], c.bbox[3] - c.bbox[1]); S.user.push(c); } });
-    S.ext = d.ext || {};
+    S.ext = d.ext || {}; S.trashF = d.tf || [];
     S.nodemo = d.v === 2 ? (d.nodemo || false) : true; S.demoHidden = d.dh || []; S.demoGone = d.dg || [];
     if (S.nodemo === 'perm') DEMOALL.length = 0;
     rebuildCF(); S.cmp = S.nodemo ? [] : S.cmp.filter(id => byId(id));
@@ -1117,7 +1158,8 @@ function ficheShell() {
     <div class="btns" style="margin:10px 0 0"><button class="btn pri" type="button" data-act="fsave">Enregistrer la fiche</button><button class="btn" type="button" data-act="fnew">Vider le formulaire</button></div></div>
   <div class="card"><h3>Fiches enregistrées</h3><div id="flist"></div>
     <div class="btns" style="margin:8px 0 0"><button class="btn" type="button" data-act="fexpcsv">Copier en CSV</button><button class="btn" type="button" data-act="fexpjson">Copier en JSON</button></div>
-    <textarea id="fexp" rows="3" readonly placeholder="Le texte exporté apparaît ici." style="margin-top:8px"></textarea></div>`;
+    <textarea id="fexp" rows="3" readonly placeholder="Le texte exporté apparaît ici." style="margin-top:8px"></textarea></div>
+  <div id="ftrash"></div>`;
 }
 const gv = id => ($('#f_' + id) ? $('#f_' + id).value : '').trim();
 const sv = (id, v) => { const e = $('#f_' + id); if (e) e.value = v == null ? '' : v; };
@@ -1142,7 +1184,7 @@ function fillAuto() {
   if (g) g.innerHTML = `Limite prête : ${nf0.format(i.ha)} ha.` + (inCountry(i.lon, i.lat) ? '' : ' <b style="color:var(--loss)">Le centre est hors de la RDC : vérifiez l\'ordre longitude, latitude.</b>');
 }
 function renderFicheList() {
-  const b = $('#flist'); if (!b) return;
+  renderFTrash(); const b = $('#flist'); if (!b) return;
   b.innerHTML = S.user.length ? S.user.map(c => `<div class="fl"><span><b>${esc(c.name)}</b><small>${esc(c.prov || 'Province non renseignée')} · ${nf0.format(c.area)} ha${c.create ? ' · ' + c.create : ''}</small></span><span class="btns"><button class="btn" type="button" data-act="fsee" data-id="${esc(c.id)}">Voir</button><button class="btn" type="button" data-act="fedit" data-id="${esc(c.id)}">Modifier</button><button class="btn" type="button" data-act="fdel" data-id="${esc(c.id)}">Retirer</button></span></div>`).join('') : '<div class="empty" style="padding:12px">Aucune fiche enregistrée.</div>';
 }
 function drawBarUpdate() {
@@ -1213,7 +1255,7 @@ const layerById = id => S.layers.find(l => l.id === id);
 function boxTarget(bb) { const W = wrap.clientWidth || 600, H = wrap.clientHeight || 600, m = Math.min(W, H); return { cx: (bb[0] + bb[2]) / 2, cy: -(bb[1] + bb[3]) / 2, dpp: clamp(Math.max(bb[2] - bb[0], bb[3] - bb[1], .0005) * 1.25 / m, .00004, .1) }; }
 
 /* --- vecteur --- */
-function addVector(name, txt) {
+function addVector(name, txt, opt) {
   let g; try { g = JSON.parse(txt); } catch (e) { toast('GeoJSON invalide'); return; }
   const feats = [], fields = new Set(); let bb = [1e9, 1e9, -1e9, -1e9], bad = false;
   const okc = q => Array.isArray(q) && isFinite(q[0]) && isFinite(q[1]);
@@ -1235,9 +1277,10 @@ function addVector(name, txt) {
   if (!feats.length) { toast('Aucune entité exploitable dans ce fichier'); return; }
   if (bad) { toast('Coordonnées non géographiques : reprojetez la couche en WGS 84 (EPSG:4326)'); return; }
   const L = { id: 'L' + (++LID), name: safeName(name), type: 'vector', visible: true, opacity: .8, color: CATC[S.layers.length % CATC.length], feats, fields: [...fields].slice(0, 60), bbox: bb, cls: null, tbl: { q: '', sort: null, dir: 1, page: 0 } };
-  S.layers.push(L); S.lsel = L.id; layersChanged(true); flyTo(boxTarget(bb));
-  toast(`Couche « ${L.name} » ajoutée : ${feats.length} entité${feats.length > 1 ? 's' : ''}`);
-  autoCfcl(L);
+  L.src = txt; L.uid = (opt && opt.uid) || newUid(); if (opt && opt.meta) applyMeta(L, opt.meta);
+  S.layers.push(L); S.lsel = L.id; layersChanged(true);
+  if (!(opt && opt.quiet)) { flyTo(boxTarget(bb)); toast(`Couche « ${L.name} » ajoutée : ${feats.length} entité${feats.length > 1 ? 's' : ''}`); }
+  if (!opt) { persistNew(L); autoCfcl(L); } else if (opt.cfcl) autoCfcl(L);
 }
 function classifyBy(L, field) {
   if (!field) { L.cls = null; return; }
@@ -1295,8 +1338,8 @@ function crsOf(code, bb) {
   if (code === 4326 || code === 4258 || code === 4269 || code === 4674 || ((!code || code === 32767) && deg) || (code >= 4000 && code < 5000 && deg)) return { name: code ? 'EPSG:' + code + ' (géographique)' : 'Géographique (WGS 84 supposé)', fwd: null, inv: null };
   throw new Error('crs:' + (code || 'inconnu'));
 }
-async function addRaster(file) {
-  toast('Lecture du GeoTIFF…');
+async function addRaster(file, opt) {
+  if (!(opt && opt.quiet)) toast('Lecture du GeoTIFF…');
   let GT; try { GT = await loadGT(); } catch (_) { toast("Le lecteur GeoTIFF n'a pas pu se charger. Vérifiez la connexion."); return; }
   try {
     const tiff = await GT.fromArrayBuffer(await file.arrayBuffer()), img = await tiff.getImage();
@@ -1330,7 +1373,9 @@ async function addRaster(file) {
     const L = { id: 'L' + (++LID), name: safeName(file.name), type: 'raster', visible: true, opacity: .85, bbox: [lon0, lat0, lon1, lat1], ow, oh, data: out[0], valid, rgb: rgb ? out : null, file, tbl: { q: '', sort: null, dir: 1, page: 0 },
       meta: { orig: W + ' × ' + H + ' pixels', shown: ow + ' × ' + oh + ' pixels (aperçu)', crs: crs.name, res: (() => { try { const r = img.getResolution(); return Math.abs(r[0]).toPrecision(5).replace(/\.?0+$/, '') + ' × ' + Math.abs(r[1]).toPrecision(5).replace(/\.?0+$/, '') + (crs.inv ? ' m' : ' °'); } catch (_) { return '—'; } })(), bands: String(nb), type: isF ? 'décimal' : 'entier', nodata: nd == null ? 'non défini' : String(nd) } };
     if (!rgb) initClasses(L, isF);
-    paintRaster(L); S.layers.push(L); S.lsel = L.id; layersChanged(true); flyTo(boxTarget(L.bbox)); toast(`Couche « ${L.name} » ajoutée`);
+    L.year = yearOf(file.name); L.src = file; L.uid = (opt && opt.uid) || newUid(); if (opt && opt.meta) applyMeta(L, opt.meta);
+    paintRaster(L); S.layers.push(L); S.lsel = L.id; layersChanged(true); if (!(opt && opt.quiet)) { flyTo(boxTarget(L.bbox)); toast(`Couche « ${L.name} » ajoutée`); }
+    if (!opt) persistNew(L);
   } catch (e) {
     const m = String(e && e.message || e);
     toast(m === 'geo' ? "Ce GeoTIFF n'est pas géoréférencé." : m.startsWith('crs:') ? 'Projection ' + m.slice(4) + " non prise en charge : reprojetez en EPSG:4326, 3857 ou UTM (326xx/327xx)." : 'GeoTIFF illisible' + (m ? ' : ' + m.slice(0, 80) : ''));
@@ -1385,11 +1430,11 @@ function layersChanged(rerender) { buildLayers(); renderLegend(); if (rerender &
 
 /* --- onglet Couches --- */
 function layersShell() {
-  return `<div class="note">Importez des cartes d'occupation du sol en GeoTIFF, ou des couches vectorielles (GeoJSON, shapefile .zip). Chaque couche a sa légende, ses informations et son téléchargement, et elle est analysée automatiquement dans l'onglet Détail (pixels ou table d'attributs). Les couches ne sont pas conservées à la fermeture de la page.</div>
+  return `<div class="note">Importez des cartes d'occupation du sol en GeoTIFF, ou des couches vectorielles (GeoJSON, shapefile .zip). Chaque couche a sa légende, ses informations et son téléchargement, et elle est analysée automatiquement dans l'onglet Détail (pixels ou table d'attributs). Les couches sont mémorisées sur cet appareil. Une couche retirée va dans « Couches supprimées » : vous pouvez la rétablir ou la supprimer définitivement.</div>
   <div class="card"><h3>Importer une couche</h3><p>GeoTIFF (.tif) en EPSG:4326, 3857 ou UTM. Grand fichier : il est réduit à environ 1 400 pixels pour l'affichage.</p>
     <input type="file" id="lfile" accept=".tif,.tiff,.zip,.geojson,.json,image/tiff,application/zip,application/json" multiple aria-label="Couches à importer">
     <label style="display:block;margin-top:8px"><input type="checkbox" id="lshowdemo" ${S.showDemo ? 'checked' : ''}> Afficher les pixels de démonstration des CFCL d'exemple</label></div>
-  <div id="llist"></div><div id="ldet"></div>`;
+  <div id="llist"></div><div id="ldet"></div><div id="ltrash"></div>`;
 }
 function renderLayersTab() {
   const st = tabBody.scrollTop;
@@ -1397,7 +1442,7 @@ function renderLayersTab() {
   $('#llist').innerHTML = S.layers.length ? `<div class="sec" style="margin-top:0">Couches (${S.layers.length})</div>` + S.layers.slice().reverse().map(L => `<div class="card lcard${S.lsel === L.id ? ' on' : ''}"><div class="lrow"><label class="lv"><input type="checkbox" data-lvis="${L.id}" ${L.visible ? 'checked' : ''} aria-label="Afficher ${esc(L.name)}"></label><button type="button" class="lname" data-act="lsel" data-id="${L.id}"><b>${esc(L.name)}</b><small>${L.type === 'raster' ? 'Raster · ' + (L.rgb ? 'image' : L.mode === 'cat' ? L.items.length + ' classes' : 'valeurs continues') : 'Vecteur · ' + L.feats.length + ' entité' + (L.feats.length > 1 ? 's' : '')}</small></button>
     <span class="btns"><button class="btn" type="button" data-act="lup" data-id="${L.id}" aria-label="Monter la couche">▲</button><button class="btn" type="button" data-act="ldown" data-id="${L.id}" aria-label="Descendre la couche">▼</button><button class="btn" type="button" data-act="lzoom" data-id="${L.id}">Zoom</button><button class="btn" type="button" data-act="ldel" data-id="${L.id}">Retirer</button></span></div>
     <div class="lop"><label for="op_${L.id}">Opacité</label><input type="range" id="op_${L.id}" min="0.1" max="1" step="0.05" value="${L.opacity}" data-lop="${L.id}"></div></div>`).join('') : '<div class="empty" style="padding:12px">Aucune couche importée.</div>';
-  renderLayerDetail(); tabBody.scrollTop = st;
+  renderLayerDetail(); renderTrash(); tabBody.scrollTop = st;
 }
 function renderLayerDetail() {
   const box = $('#ldet'); if (!box) return; const L = layerById(S.lsel); if (!L) { box.innerHTML = ''; return; }
@@ -1417,6 +1462,7 @@ function renderLayerDetail() {
     const m = L.meta;
     box.innerHTML = `<div class="card"><h3>${esc(L.name)} <span class="badge">GeoTIFF</span></h3>
       <div class="tbl"><table style="min-width:0"><tbody>${[['Dimensions', m.orig], ['Affichage', m.shown], ['Projection', m.crs], ['Résolution', m.res], ['Bandes', m.bands], ['Type de valeurs', m.type], ['Valeur sans donnée', m.nodata], ['Emprise (O S E N)', bbox]].map(r => `<tr><td>${r[0]}</td><td style="white-space:normal;text-align:left">${esc(r[1])}</td></tr>`).join('')}</tbody></table></div>
+      ${L.mode === 'cat' && !L.rgb ? `<div style="margin-top:10px"><label class="f" for="lyr_${L.id}">Année de cette carte</label><input type="text" id="lyr_${L.id}" inputmode="numeric" value="${L.year || ''}" placeholder="2020" data-lyear="${L.id}" style="max-width:140px"><p class="sub" style="margin-top:4px">Importez une carte par année (l'année est lue dans le nom du fichier) : l'occupation du sol de chaque CFCL est alors suivie dans le temps, dans l'onglet Détail.</p></div>` : ''}
       <div class="btns"><button class="btn pri" type="button" data-act="lzoom" data-id="${L.id}">Zoomer</button><button class="btn" type="button" data-act="lan" data-id="${L.id}">Analyse détaillée</button><button class="btn" type="button" data-act="dlpng" data-id="${L.id}">Télécharger l'image (PNG)</button><button class="btn" type="button" data-act="dltif" data-id="${L.id}">Télécharger le GeoTIFF</button>${L.rgb ? '' : `<button class="btn" type="button" data-act="dlcsv" data-id="${L.id}">Télécharger la légende (CSV)</button>`}</div></div>
     <div class="card"><h3>Légende et table d'attributs</h3>${rasterLegendEditor(L)}</div>`;
   }
@@ -1691,7 +1737,7 @@ function renderAnalysis(A) {
   A.warn.forEach(w => { h += `<div class="note">${esc(w)}</div>`; });
   if (A.kpis.length) h += `<div class="stats">${A.kpis.map(k => `<div class="stat"><small>${esc(k[0])}</small><b>${esc(k[1])}</b>${k[2] ? ' <span>' + esc(k[2]) + '</span>' : ''}</div>`).join('')}</div>`;
   if (A.reading.length) h += `<div class="sec">Lecture automatique</div><ul class="src" style="color:var(--fg)">${A.reading.map(r => `<li>${esc(r)}</li>`).join('')}</ul>`;
-  if (A.stack) { const tot = A.stack.reduce((a, b) => a + b.v, 0) || 1; h += `<div class="sec">Répartition de la superficie</div><div class="stack" role="img" aria-label="Répartition de la superficie par classe">${A.stack.map(s => `<span title="${esc(s.l)}" style="width:${s.v / tot * 100}%;background:${s.c}"></span>`).join('')}</div>`; }
+  if (A.stack) { h += `<div class="sec">Répartition de la superficie par classe</div>` + (S.fig === 'venn' ? `<p class="note">${esc(FIGNOTE)} Histogramme affiché à la place.</p>` : '') + classBars(A.stack, 'Superficie par classe'); }
   A.hists.forEach(x => { h += `<div class="sec">${esc(x.t)}</div>${histSvg(x)}`; });
   A.tables.forEach(t => {
     h += `<div class="sec">${esc(t.t)}</div>${t.note ? `<p class="sub">${esc(t.note)}</p>` : ''}<div class="tbl" style="max-height:340px;overflow:auto"><table style="min-width:0"><thead><tr>${t.h.map(x => `<th>${esc(x)}</th>`).join('')}</tr></thead><tbody>${t.r.map((r, i) => `<tr>${r.map((c, j) => j === 0 ? `<td style="white-space:normal;text-align:left">${t.sw ? `<span class="sw" style="background:${t.sw[i]};display:inline-block;margin-right:6px;vertical-align:-2px"></span>` : ''}${esc(c)}</td>` : `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
@@ -1716,7 +1762,7 @@ function renderLayerAnalysis() {
   const info = L.type === 'raster' ? `Calculs faits sur l'aperçu affiché (${L.meta.shown}). Les superficies sont des estimations.` : `${nf0.format(L.feats.length)} entité${L.feats.length > 1 ? 's' : ''} dans le fichier${L.fields.length ? ', ' + L.fields.length + ' champ' + (L.fields.length > 1 ? 's' : '') : ''}.`;
   box.innerHTML = importBox() + `<div class="kv"><div><label class="f" for="dlsel">Couche à analyser</label><select id="dlsel">${S.layers.slice().reverse().map(x => `<option value="${x.id}"${x === L ? ' selected' : ''}>${esc(x.name)} (${lyType(x)})</option>`).join('')}</select></div>
     <div><label class="f" for="dzsel">Zone d'analyse</label><select id="dzsel"><option value="">Toute la couche</option>${zs.map(x => `<option value="${esc(x.id)}"${c && c.id === x.id ? ' selected' : ''}>${esc(x.name)}</option>`).join('')}</select></div></div>
-    <p class="sub" style="margin-top:6px">${esc(info)}</p>${renderAnalysis(A)}
+    <p class="sub" style="margin-top:6px">${esc(info)}</p>${renderAnalysis(A)}${L.type === 'raster' && L.year ? lcHtml(c) : ''}
     <div class="btns"><button class="btn pri" type="button" data-act="dlancsv">Télécharger l'analyse (CSV)</button><button class="btn" type="button" data-act="lzoom" data-id="${L.id}">Zoomer sur la couche</button><button class="btn" type="button" data-act="goleg" data-id="${L.id}">Légende et table</button></div>`;
 }
 function zonalHtml(c) {
@@ -1741,6 +1787,354 @@ document.addEventListener('change', e => {
   else if (t.id === 'dzsel') { S.dzone = t.value; redoDetail('#dzsel'); }
 });
 
+/* --- occupation du sol dans le temps : rasters datés et CSV --- */
+const yearOf = name => { const m = [...String(name).matchAll(/(?<!\d)(?:19|20)\d{2}(?!\d)/g)]; return m.length ? parseInt(m[m.length - 1][0], 10) : null; };
+const WCLAB = {}; for (const v in WC) WCLAB[WC[v][0].toLowerCase()] = WC[v][1];
+const lcRasters = () => { const by = new Map(); S.layers.filter(L => L.type === 'raster' && !L.rgb && L.mode === 'cat' && L.year).forEach(L => by.set(L.year, L)); return [...by.entries()].sort((a, b) => a[0] - b[0]).map(x => x[1]); };
+const lcKey = c => c ? c.id + '|' + c.area + '|' + (c.polys ? c.polys.length : 0) : '';
+function lcRasterYear(L, c) {
+  L._lcz = L._lcz || {}; const key = lcKey(c); if (L._lcz[key] !== undefined) return L._lcz[key];
+  const mask = c ? zoneMask(L, c) : null; let out = null;
+  if (!c || mask) {
+    const rha = pixRowHa(L), byV = new Map(); let tot = 0;
+    for (let j = 0; j < L.oh; j++) for (let i = 0; i < L.ow; i++) { const k = j * L.ow + i; if (!L.valid[k] || (mask && !mask[k])) continue; const v = L.data[k]; byV.set(v, (byV.get(v) || 0) + rha[j]); tot += rha[j]; }
+    if (tot > 0) { const m = new Map(); byV.forEach((ha, v) => { const lab = itemLabel(L, v); m.set(lab, (m.get(lab) || 0) + ha); }); out = m; }
+  }
+  return (L._lcz[key] = out);
+}
+function lcSeries(c) {
+  const data = new Map(), colors = new Map(), rs = lcRasters(); let csv = false, ras = false;
+  const e = c && S.ext[c.id] && S.ext[c.id].lc;
+  if (e) for (const y in e) { data.set(+y, new Map(Object.entries(e[y]))); csv = true; }
+  rs.forEach(L => { L.items.forEach(it => { if (!colors.has(it.label)) colors.set(it.label, okHex(it.color)); }); if (data.has(L.year)) return; const m = lcRasterYear(L, c); if (m) { data.set(L.year, m); ras = true; } });
+  const years = [...data.keys()].sort((a, b) => a - b), tl = new Map(); years.forEach(y => data.get(y).forEach((v, k) => tl.set(k, Math.max(tl.get(k) || 0, v))));
+  const last = years.length ? data.get(years[years.length - 1]) : new Map();
+  const labels = [...tl.keys()].sort((a, b) => (last.get(b) || 0) - (last.get(a) || 0) || (tl.get(b) - tl.get(a)));
+  let ci = 0; labels.forEach(l => { if (!colors.has(l)) colors.set(l, WCLAB[l.toLowerCase()] || CATC[ci++ % CATC.length]); });
+  return { years, data, labels, colors, csv, ras, rs };
+}
+const lcTot = (s, y) => { let t = 0; s.data.get(y).forEach(v => { t += v; }); return t; };
+const lcForest = (s, y) => { let t = 0; s.data.get(y).forEach((v, k) => { if (FOREST_RE.test(k)) t += v; }); return t; };
+function lcStackChart(s, sel) {
+  const W = 320, H = 190, pl = 34, pr = 6, pt = 8, pb = 22, n = s.years.length, bw = (W - pl - pr) / n, g = Math.min(8, bw * .25), ph = H - pt - pb;
+  let h = `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Répartition de l'occupation du sol par année">`;
+  [0, 25, 50, 75, 100].forEach(p => { const y = H - pb - p / 100 * ph; h += `<line class="gr" x1="${pl}" x2="${W - pr}" y1="${y}" y2="${y}"/><text x="${pl - 4}" y="${y + 3}" text-anchor="end">${p} %</text>`; });
+  s.years.forEach((yr, i) => {
+    const tot = lcTot(s, yr) || 1; let cum = 0; const x = pl + i * bw + g / 2, w = bw - g;
+    s.labels.forEach(l => { const v = s.data.get(yr).get(l) || 0; if (!v) return; const hh = v / tot * ph; h += `<rect x="${x.toFixed(1)}" y="${(H - pb - cum - hh).toFixed(1)}" width="${w.toFixed(1)}" height="${hh.toFixed(1)}" style="fill:${s.colors.get(l)}"><title>${esc(yr + ' · ' + l + ' : ' + nf0.format(v) + ' ha')}</title></rect>`; cum += hh; });
+    if (yr === sel) h += `<rect x="${(x - 1).toFixed(1)}" y="${pt - 1}" width="${(w + 2).toFixed(1)}" height="${ph + 2}" style="fill:none;stroke:var(--fg);stroke-width:1.5"/>`;
+    if (n <= 12 || i % 2 === 0 || i === n - 1) h += `<text x="${(x + w / 2).toFixed(1)}" y="${H - 6}" text-anchor="middle">${yr}</text>`;
+  });
+  return h + '</svg>';
+}
+function lcTransition(Ra, Rb, c) {
+  const mask = c ? zoneMask(Ra, c) : null; if (c && !mask) return null;
+  const rha = pixRowHa(Ra), dxA = (Ra.bbox[2] - Ra.bbox[0]) / Ra.ow, dyA = (Ra.bbox[3] - Ra.bbox[1]) / Ra.oh, dxB = (Rb.bbox[2] - Rb.bbox[0]) / Rb.ow, dyB = (Rb.bbox[3] - Rb.bbox[1]) / Rb.oh, m = new Map(); let tot = 0;
+  for (let j = 0; j < Ra.oh; j++) {
+    const bj = Math.floor((Rb.bbox[3] - (Ra.bbox[3] - (j + .5) * dyA)) / dyB); if (bj < 0 || bj >= Rb.oh) continue;
+    for (let i = 0; i < Ra.ow; i++) {
+      const k = j * Ra.ow + i; if (!Ra.valid[k] || (mask && !mask[k])) continue;
+      const bi = Math.floor((Ra.bbox[0] + (i + .5) * dxA - Rb.bbox[0]) / dxB); if (bi < 0 || bi >= Rb.ow) continue; const kb = bj * Rb.ow + bi; if (!Rb.valid[kb]) continue;
+      const va = Ra.data[k], vb = Rb.data[kb]; let r = m.get(va); if (!r) { r = new Map(); m.set(va, r); } r.set(vb, (r.get(vb) || 0) + rha[j]); tot += rha[j];
+    }
+  }
+  if (!tot) return null;
+  const f = new Map(); m.forEach((r, va) => { const la = itemLabel(Ra, va); let o = f.get(la); if (!o) { o = new Map(); f.set(la, o); } r.forEach((ha, vb) => { const lb = itemLabel(Rb, vb); o.set(lb, (o.get(lb) || 0) + ha); }); });
+  return { f, tot };
+}
+function lcTransHtml(c, ya, yb) {
+  const Ra = lcRasters().find(L => L.year === ya), Rb = lcRasters().find(L => L.year === yb); if (!Ra || !Rb || Ra === Rb) return '';
+  Ra._lct = Ra._lct || {}; const key = lcKey(c) + '>' + Rb.id; let T = Ra._lct[key]; if (T === undefined) { try { T = lcTransition(Ra, Rb, c); } catch (_) { T = null; } Ra._lct[key] = T; }
+  if (!T) return '';
+  const rowT = new Map(), colT = new Map(); T.f.forEach((o, a) => o.forEach((ha, b) => { rowT.set(a, (rowT.get(a) || 0) + ha); colT.set(b, (colT.get(b) || 0) + ha); }));
+  const top = (m, k) => { const l = [...m.entries()].sort((a, b) => b[1] - a[1]).map(x => x[0]); return l.length > k ? l.slice(0, k) : l; };
+  const R = top(rowT, 7), C = top(colT, 7), flows = []; T.f.forEach((o, a) => o.forEach((ha, b) => { if (a !== b) flows.push([a, b, ha]); })); flows.sort((x, y) => y[2] - x[2]);
+  const cell = (a, b) => { let v = 0; T.f.forEach((o, la) => { if ((R.includes(la) ? la : 'Autres') !== a) return; o.forEach((ha, lb) => { if ((C.includes(lb) ? lb : 'Autres') === b) v += ha; }); }); return v; };
+  const RR = R.length < rowT.size ? R.concat(['Autres']) : R, CC = C.length < colT.size ? C.concat(['Autres']) : C;
+  const changed = flows.reduce((a, f) => a + f[2], 0);
+  return `<div class="sec">Conversions entre ${ya} et ${yb}</div><p class="sub">Superficie en hectares qui passe d'une classe (lignes, ${ya}) à une autre (colonnes, ${yb}). ${changed ? nf0.format(changed) + ' ha ont changé de classe, soit ' + pcs(changed, T.tot) + ' de la zone.' : 'Aucun changement de classe.'}${flows.length ? ' Principale conversion : ' + esc(flows[0][0]) + ' vers ' + esc(flows[0][1]) + ' (' + nf0.format(flows[0][2]) + ' ha).' : ''}</p>
+  <div class="tbl" style="overflow:auto"><table style="min-width:0"><thead><tr><th>${ya} \\ ${yb}</th>${CC.map(x => `<th>${esc(x)}</th>`).join('')}</tr></thead><tbody>${RR.map(a => `<tr><td style="white-space:normal;text-align:left">${esc(a)}</td>${CC.map(b => { const v = cell(a, b); return `<td${a === b ? ' style="font-weight:600"' : ''}>${v ? nf0.format(v) : '·'}</td>`; }).join('')}</tr>`).join('')}</tbody></table></div>`;
+}
+function lcHtml(c) {
+  const s = lcSeries(c); if (!s.years.length || (!c && s.years.length < 2)) return '';
+  const Y = S.year, sel = s.years.filter(y => y <= Y).pop() || s.years[0], d0 = s.years[0], d1 = s.years[s.years.length - 1];
+  const src = [s.ras ? 'rasters datés (' + s.rs.map(L => L.year).join(', ') + ')' : '', s.csv ? 'votre CSV' : ''].filter(Boolean).join(' et ');
+  let h = `<div class="sec">Occupation du sol dans le temps</div><p class="sub">Calculée à partir de ${esc(src)}. ${s.years.length} date${s.years.length > 1 ? 's' : ''} : ${s.years.join(', ')}.</p>${lcFigure(c, s, sel)}`;
+  const cur = s.data.get(sel), tot = lcTot(s, sel) || 1;
+  h += `<div class="sec">Occupation du sol en ${sel}</div><div class="stack" role="img" aria-label="Répartition en ${sel}">${s.labels.map(l => `<span style="width:${(cur.get(l) || 0) / tot * 100}%;background:${s.colors.get(l)}"></span>`).join('')}</div>` +
+    s.labels.filter(l => cur.get(l)).map(l => `<div class="lcr"><span class="sw" style="background:${s.colors.get(l)}"></span><span>${esc(l)}</span><b>${nf0.format(cur.get(l))} ha</b><em>${nf1.format(cur.get(l) / tot * 100)} %</em></div>`).join('');
+  if (s.years.length > 1) {
+    const a = s.data.get(d0), b = s.data.get(d1), ta = lcTot(s, d0) || 1, tb = lcTot(s, d1) || 1, fa = lcForest(s, d0), fb = lcForest(s, d1), dy = d1 - d0;
+    h += `<div class="sec">Évolution de ${d0} à ${d1}</div>`;
+    if (fa || fb) h += `<p class="sub">Couvert forestier : ${nf0.format(fa)} ha en ${d0}, ${nf0.format(fb)} ha en ${d1}, soit ${fb - fa >= 0 ? '+' : '−'}${nf0.format(Math.abs(fb - fa))} ha${fa ? ' (' + (fb - fa >= 0 ? '+' : '−') + nf1.format(Math.abs((fb - fa) / fa * 100)) + ' %, ' + (fb - fa >= 0 ? '+' : '−') + nf2.format(Math.abs((fb - fa) / fa * 100 / dy)) + ' % par an)' : ''}.</p>`;
+    h += `<div class="tbl"><table style="min-width:0"><thead><tr><th>Classe</th><th>${d0} (ha)</th><th>${d1} (ha)</th><th>Variation (ha)</th><th>Variation</th></tr></thead><tbody>${s.labels.map(l => { const x = a.get(l) || 0, y = b.get(l) || 0, dd = y - x; return `<tr><td style="white-space:normal;text-align:left"><span class="sw" style="background:${s.colors.get(l)};display:inline-block;margin-right:6px;vertical-align:-2px"></span>${esc(l)}</td><td>${nf0.format(x)}</td><td>${nf0.format(y)}</td><td style="color:var(--${dd < 0 ? 'loss' : 'gain'})">${dd > 0 ? '+' : dd < 0 ? '−' : ''}${nf0.format(Math.abs(dd))}</td><td>${x ? (dd > 0 ? '+' : dd < 0 ? '−' : '') + nf1.format(Math.abs(dd / x * 100)) + ' %' : '—'}</td></tr>`; }).join('')}</tbody></table></div>`;
+    if (s.years.length > 2) h += `<div class="sec">Superficie par classe et par année (ha)</div><div class="tbl"><table><thead><tr><th>Classe</th>${s.years.map(y => `<th>${y}</th>`).join('')}</tr></thead><tbody>${s.labels.map(l => `<tr><td style="white-space:normal;text-align:left">${esc(l)}</td>${s.years.map(y => `<td>${nf0.format(s.data.get(y).get(l) || 0)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+    h += lcTransHtml(c, d0, d1);
+  }
+  return h + `<div class="btns"><button class="btn" type="button" data-act="lcsv"${c ? ' data-id="' + esc(c.id) + '"' : ''}>Télécharger la série (CSV)</button></div>`;
+}
+function lcCsv(c) {
+  const s = lcSeries(c); let t = 'id;annee;classe;superficie_ha\n'; s.years.forEach(y => s.labels.forEach(l => { const v = s.data.get(y).get(l); if (v) t += [c ? c.id : 'couche', y, csvEsc(l), (Math.round(v * 10) / 10)].join(';') + '\n'; })); return '﻿' + t;
+}
+function sampleLcCsv() {
+  const id = S.user.length ? S.user[0].id : 'MON-CFCL-01'; let t = 'id;annee;classe;superficie_ha\n';
+  [[2000, [21000, 2500, 1200, 300]], [2010, [19800, 2900, 1800, 500]], [2020, [18200, 3300, 2600, 900]]].forEach(([y, v]) => ['Couvert arboré', 'Prairies', 'Cultures', 'Zones bâties'].forEach((l, i) => { t += `${id};${y};${l};${v[i]}\n`; })); return t;
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-act]'); if (!b) return;
+  if (b.dataset.act === 'lcsv') { const c = b.dataset.id ? byId(b.dataset.id) : (S.dzone ? byId(S.dzone) : null); saveFile((c ? c.name : 'couche') + ' occupation du sol.csv', lcCsv(c)); }
+  else if (b.dataset.act === 'samplelc') { $('#ctxt').value = sampleLcCsv(); log("Exemple chargé : remplacez l'id par celui de votre CFCL, puis cliquez sur Appliquer."); }
+});
+document.addEventListener('change', e => {
+  const t = e.target; if (!t.dataset || !t.dataset.lyear) return; const L = layerById(t.dataset.lyear); if (!L) return;
+  const y = parseInt(t.value, 10); L.year = y >= 1900 && y <= 2100 ? y : null; if (t.value && !L.year) toast('Année non valide'); renderLayersTab();
+  if (L.year && lcRasters().length > 1) toast('Série mise à jour : ' + lcRasters().map(r => r.year).join(', ') + " (voir l'onglet Détail)");
+});
+
+/* --- bases de provinces mémorisées (menu de la carte et onglet Données) --- */
+const BSKEY = 'obs-bases-v1', rndR = r => r.map(q => [+q[0].toFixed(3), +q[1].toFixed(3)]);
+let BASES = []; S.baseId = 'orig';
+function saveBases() {
+  let j; try { j = JSON.stringify({ list: BASES.filter(b => !b.pub).map(b => ({ id: b.id, name: b.name, del: !!b.del, country: b.country.map(rndR), prov: b.prov.map(p => ({ n: p.n, c: p.c, r: p.r.map(rndR) })) })), active: (BASES.find(b => b.id === S.baseId) || {}).pub ? 'orig' : S.baseId }); } catch (_) { return false; }
+  try { localStorage.setItem(BSKEY, j); } catch (_) { try { localStorage.removeItem(BSKEY); } catch (_) {} }
+  idbPut('data', j, '__bases').catch(() => {}); return true;
+}
+function loadBases(raw) {
+  try {
+    const d = JSON.parse(raw || localStorage.getItem(BSKEY) || 'null');
+    if (d && d.list) { BASES = d.list; S.baseId = d.active || 'orig'; }
+    else { const o = JSON.parse(localStorage.getItem('obs-base-v1') || 'null'); if (o && o.country && o.prov) { BASES = [{ id: 'b0', name: 'Fond importé', del: false, country: o.country, prov: o.prov }]; S.baseId = 'b0'; } }
+  } catch (_) {}
+  const cur = BASES.find(b => b.id === S.baseId && !b.del); BASE = cur || BASEGEO; if (!cur) S.baseId = 'orig';
+}
+function setBaseId(id) { const b = BASES.find(x => x.id === id && !x.del); S.baseId = b ? id : 'orig'; BASE = b || BASEGEO; saveBases(); drawBase(); updateView(); renderBm(); renderBList(); }
+function renderBm() {
+  const box = $('#bmbases'); if (!box) return;
+  box.innerHTML = '<b style="margin-top:4px">Limites des provinces</b><label><input type="radio" name="bl" value="orig"' + (S.baseId === 'orig' ? ' checked' : '') + '> Natural Earth (11 provinces)</label>' + BASES.filter(b => !b.del).map(b => `<label><input type="radio" name="bl" value="${esc(b.id)}"${S.baseId === b.id ? ' checked' : ''}> ${esc(b.name)} (${b.prov.length} provinces)</label>`).join('');
+}
+function renderBList() {
+  const b = $('#blist'); if (!b) return; const live = BASES.filter(x => !x.del), gone = BASES.filter(x => x.del);
+  b.innerHTML = (live.length ? '<div class="sec">Fonds importés</div>' + live.map(x => `<div class="fl"><span><b>${esc(x.name)}</b><small>${x.prov.length} provinces${S.baseId === x.id ? ' · utilisé' : ''}</small></span><span class="btns">${S.baseId === x.id ? '' : `<button class="btn" type="button" data-act="buse" data-id="${esc(x.id)}">Utiliser</button>`}<button class="btn" type="button" data-act="bdel" data-id="${esc(x.id)}">Retirer</button></span></div>`).join('') : '')
+    + (gone.length ? '<div class="sec">Fonds retirés</div>' + gone.map(x => `<div class="fl"><span><b>${esc(x.name)}</b><small>${x.prov.length} provinces</small></span><span class="btns"><button class="btn" type="button" data-act="brest" data-id="${esc(x.id)}">Rétablir</button><button class="btn" type="button" data-act="bpurge" data-id="${esc(x.id)}">Supprimer définitivement</button></span></div>`).join('') : '');
+}
+
+/* --- fiches retirées : rétablir ou supprimer définitivement --- */
+S.trashF = S.trashF || [];
+function trashFiche(id) { const c = S.user.find(x => x.id === id); if (c && !c.pub) { S.trashF.push({ cf: c, ext: S.ext[id] || null }); S.trashF = S.trashF.slice(-100); } }
+function renderFTrash() {
+  const b = $('#ftrash'); if (!b) return;
+  b.innerHTML = S.trashF.length ? `<div class="card"><h3>Fiches retirées (${S.trashF.length})</h3>${S.trashF.map(t => `<div class="fl"><span><b>${esc(t.cf.name)}</b><small>${esc(t.cf.prov || 'Province non renseignée')} · ${nf0.format(t.cf.area)} ha</small></span><span class="btns"><button class="btn" type="button" data-act="frest" data-id="${esc(t.cf.id)}">Rétablir</button><button class="btn" type="button" data-act="fpurge" data-id="${esc(t.cf.id)}">Supprimer définitivement</button></span></div>`).join('')}</div>` : '';
+}
+
+/* --- couches mémorisées sur l'appareil (IndexedDB), avec corbeille --- */
+const IDB = { db: null }, PERS = { trash: [] };
+const idbReady = new Promise(res => { try { const r = indexedDB.open('obs-cfcl-rdc', 1); r.onupgradeneeded = () => { r.result.createObjectStore('meta', { keyPath: 'uid' }); r.result.createObjectStore('data'); }; r.onsuccess = () => { IDB.db = r.result; res(); }; r.onerror = r.onblocked = () => res(); } catch (_) { res(); } });
+const idbReq = rq => new Promise(res => { rq.onsuccess = () => res(rq.result); rq.onerror = () => res(null); });
+async function idbPut(store, val, key) { await idbReady; if (!IDB.db) return; try { const s = IDB.db.transaction(store, 'readwrite').objectStore(store); await idbReq(key === undefined ? s.put(val) : s.put(val, key)); } catch (_) {} }
+async function idbGet(store, key) { await idbReady; if (!IDB.db) return null; try { return await idbReq(IDB.db.transaction(store).objectStore(store).get(key)); } catch (_) { return null; } }
+async function idbAll(store) { await idbReady; if (!IDB.db) return []; try { return (await idbReq(IDB.db.transaction(store).objectStore(store).getAll())) || []; } catch (_) { return []; } }
+async function idbDel(store, key) { await idbReady; if (!IDB.db) return; try { await idbReq(IDB.db.transaction(store, 'readwrite').objectStore(store).delete(key)); } catch (_) {} }
+const newUid = () => 'src' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+function layerMeta(L, del) {
+  return { uid: L.uid, type: L.type, name: L.name, order: S.layers.indexOf(L), del: !!del, visible: L.visible, opacity: L.opacity, color: L.color, year: L.year || null, asCfcl: !!L.asCfcl, ramp: L.ramp || null, vmin: L.vmin, vmax: L.vmax,
+    items: L.items ? L.items.map(i => [i.v, i.label, i.color]) : null, cls: L.cls ? { field: L.cls.field, items: L.cls.items.map(i => [i.v, i.label, i.color]) } : null, saved: Date.now() };
+}
+function applyMeta(L, m) {
+  if (m.name) L.name = m.name; L.visible = m.visible !== false; if (isFinite(m.opacity)) L.opacity = m.opacity; if (m.color) L.color = m.color; if (m.year) L.year = m.year; L.asCfcl = !!m.asCfcl;
+  if (L.type === 'raster') {
+    if (L.mode === 'cont') { if (m.ramp && RAMPS[m.ramp]) L.ramp = m.ramp; if (isFinite(m.vmin)) L.vmin = m.vmin; if (isFinite(m.vmax)) L.vmax = m.vmax; }
+    else if (L.items && m.items) m.items.forEach(a => { const it = L.map && L.map.get(a[0]); if (it) { it.label = a[1]; it.color = a[2]; } });
+  } else if (m.cls && m.cls.field) { classifyBy(L, m.cls.field); if (L.cls) m.cls.items.forEach(a => { const it = L.cls.map.get(a[0]); if (it) { it.label = a[1]; it.color = a[2]; } }); }
+}
+async function persistNew(L) { await idbPut('data', L.src, L.uid); await idbPut('meta', layerMeta(L)); }
+let saveT = null;
+function queueSave() { if (!S.layers.length) return; clearTimeout(saveT); saveT = setTimeout(() => { S.layers.forEach(L => { if (L.uid && !L.pub) idbPut('meta', layerMeta(L)); }); }, 700); }
+['input', 'change', 'click'].forEach(ev => document.addEventListener(ev, queueSave, true));
+function trashLayer(L) { if (L.pub) return; const m = layerMeta(L, true); PERS.trash = PERS.trash.filter(x => x.uid !== m.uid).concat([m]); idbPut('meta', m); }
+async function addFromRecord(m, data, quiet) { if (m.type === 'vector') addVector(m.name, data, { uid: m.uid, meta: m, quiet, cfcl: !quiet && m.asCfcl }); else await addRaster(data, { uid: m.uid, meta: m, quiet }); }
+async function loadLayers() {
+  const ms = await idbAll('meta'); PERS.trash = ms.filter(m => m.del);
+  for (const m of ms.filter(x => !x.del).sort((a, b) => a.order - b.order)) { const d = await idbGet('data', m.uid); if (d) { try { await addFromRecord(m, d, true); } catch (_) {} } }
+  if (S.tab === 'couches') renderLayersTab();
+}
+function renderTrash() {
+  const b = $('#ltrash'); if (!b) return;
+  b.innerHTML = PERS.trash.length ? `<div class="sec">Couches supprimées (${PERS.trash.length})</div>` + PERS.trash.map(m => `<div class="card"><div class="fl" style="border:0;padding:0"><span><b>${esc(m.name)}</b><small>${m.type === 'raster' ? 'Raster' : 'Vecteur'}</small></span><span class="btns"><button class="btn" type="button" data-act="lrest" data-id="${esc(m.uid)}">Rétablir</button><button class="btn" type="button" data-act="lpurge" data-id="${esc(m.uid)}">Supprimer définitivement</button></span></div></div>`).join('') : '';
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-act]'); if (!b) return; const a = b.dataset.act, id = b.dataset.id;
+  if (a === 'buse') setBaseId(id);
+  else if (a === 'bdel') { const x = BASES.find(q => q.id === id); if (x) { x.del = true; if (S.baseId === id) { S.baseId = 'orig'; BASE = BASEGEO; drawBase(); updateView(); } saveBases(); renderBm(); renderBList(); toast('Fond retiré : vous pouvez le rétablir'); } }
+  else if (a === 'brest') { const x = BASES.find(q => q.id === id); if (x) { x.del = false; saveBases(); renderBm(); renderBList(); toast('Fond rétabli'); } }
+  else if (a === 'bpurge') { BASES = BASES.filter(q => q.id !== id); saveBases(); renderBm(); renderBList(); }
+  else if (a === 'frest') { const k = S.trashF.findIndex(t => t.cf.id === id); if (k >= 0) { const it = S.trashF.splice(k, 1)[0]; let nid = it.cf.id; while (byId(nid)) nid += '-b'; it.cf.id = nid; S.user.push(it.cf); if (it.ext) S.ext[nid] = it.ext; persist(); schedule(true); refreshPanel(); renderFTrash(); toast('Fiche rétablie'); } }
+  else if (a === 'fpurge') { S.trashF = S.trashF.filter(t => t.cf.id !== id); persist(); renderFTrash(); }
+  else if (a === 'lrest') { const m = PERS.trash.find(x => x.uid === id); if (m) idbGet('data', id).then(async d => { if (!d) { toast('Données introuvables'); return; } PERS.trash = PERS.trash.filter(x => x !== m); m.del = false; m.order = S.layers.length; await idbPut('meta', m); await addFromRecord(m, d, false); renderTrash(); }); }
+  else if (a === 'lpurge') { PERS.trash = PERS.trash.filter(x => x.uid !== id); idbDel('meta', id); idbDel('data', id); renderTrash(); }
+});
+$('#bmmenu').addEventListener('change', e => { if (e.target.name === 'bl') { setBaseId(e.target.value); $('#bmmenu').hidden = true; $('#bmbtn').setAttribute('aria-expanded', 'false'); } });
+
+/* --- figures : histogramme ou diagramme de Venn --- */
+S.fig = 'hist';
+const FIGNOTE = "Le diagramme de Venn compare deux dates : il apparaît quand une CFCL a des statistiques de perte et de gain, ou deux rasters d'occupation du sol datés.";
+function figToggle() {
+  return `<div class="seg" role="group" aria-label="Type de figure" style="margin:-4px 0 12px"><button type="button" data-act="fig" data-f="hist" aria-pressed="${S.fig !== 'venn'}">Histogramme</button><button type="button" data-act="fig" data-f="venn" aria-pressed="${S.fig === 'venn'}">Diagramme de Venn</button></div>`;
+}
+/* histogramme de superficies par classe : items = [{l, v, c}] */
+function classBars(items, title) {
+  const it = items.slice(0, 10), W = 320, H = 200, pl = 40, pr = 6, pt = 10, pb = 64, mx = Math.max(...it.map(x => x.v), 1), ph = H - pt - pb, bw = (W - pl - pr) / it.length;
+  const nice = (() => { const p = Math.pow(10, Math.floor(Math.log10(mx))); const m = mx / p; return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 5 ? 5 : 10) * p; })();
+  let h = `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(title)}">`;
+  for (let k = 0; k <= 4; k++) { const v = nice * k / 4, y = H - pb - v / nice * ph; h += `<line class="${k ? 'gr' : 'ax'}" x1="${pl}" x2="${W - pr}" y1="${y}" y2="${y}"/><text x="${pl - 4}" y="${y + 3}" text-anchor="end">${fmtK(v)}</text>`; }
+  it.forEach((x, i) => {
+    const bh = x.v / nice * ph, bx = pl + i * bw + bw * .12, w = bw * .76, tx = bx + w / 2;
+    h += `<rect x="${bx.toFixed(1)}" y="${(H - pb - bh).toFixed(1)}" width="${w.toFixed(1)}" height="${bh.toFixed(1)}" style="fill:${x.c}"><title>${esc(x.l + ' : ' + nf0.format(x.v) + ' ha')}</title></rect>`;
+    h += `<text transform="translate(${tx.toFixed(1)} ${H - pb + 8}) rotate(-40)" text-anchor="end" style="font-size:8.5px">${esc(x.l.length > 16 ? x.l.slice(0, 15) + '…' : x.l)}</text>`;
+  });
+  return h + `</svg><p class="sub" style="margin-top:0">Hauteur des barres : superficie en hectares.</p>`;
+}
+/* histogramme groupé : superficie par classe et par date */
+function lcHist(s, sel) {
+  const ys = s.years.length > 6 ? s.years.filter((_, i) => i === 0 || i === s.years.length - 1 || i % Math.ceil(s.years.length / 5) === 0).slice(0, 6) : s.years;
+  const cl = s.labels.slice(0, 8), W = 320, H = 210, pl = 40, pr = 6, pt = 10, pb = 66, gw = (W - pl - pr) / cl.length, ph = H - pt - pb;
+  let mx = 1; cl.forEach(l => ys.forEach(y => { mx = Math.max(mx, s.data.get(y).get(l) || 0); }));
+  const p = Math.pow(10, Math.floor(Math.log10(mx))), m = mx / p, nice = (m <= 1 ? 1 : m <= 2 ? 2 : m <= 5 ? 5 : 10) * p, bw = gw * .84 / ys.length;
+  let h = `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Superficie par classe et par date">`;
+  for (let k = 0; k <= 4; k++) { const v = nice * k / 4, y = H - pb - v / nice * ph; h += `<line class="${k ? 'gr' : 'ax'}" x1="${pl}" x2="${W - pr}" y1="${y}" y2="${y}"/><text x="${pl - 4}" y="${y + 3}" text-anchor="end">${fmtK(v)}</text>`; }
+  cl.forEach((l, i) => {
+    ys.forEach((y, j) => { const v = s.data.get(y).get(l) || 0, bh = v / nice * ph, op = ys.length > 1 ? .28 + .72 * j / (ys.length - 1) : 1; h += `<rect x="${(pl + i * gw + gw * .08 + j * bw).toFixed(1)}" y="${(H - pb - bh).toFixed(1)}" width="${(bw - 1).toFixed(1)}" height="${bh.toFixed(1)}" style="fill:${s.colors.get(l)};opacity:${op.toFixed(2)}${y === sel ? ';stroke:var(--fg);stroke-width:1' : ''}"><title>${esc(y + ' · ' + l + ' : ' + nf0.format(v) + ' ha')}</title></rect>`; });
+    h += `<text transform="translate(${(pl + i * gw + gw / 2).toFixed(1)} ${H - pb + 8}) rotate(-40)" text-anchor="end" style="font-size:8.5px">${esc(l.length > 16 ? l.slice(0, 15) + '…' : l)}</text>`;
+  });
+  return h + `</svg><div class="cleg">${ys.map((y, j) => `<span><i style="background:var(--fg);opacity:${(ys.length > 1 ? .28 + .72 * j / (ys.length - 1) : 1).toFixed(2)}"></i>${y}</span>`).join('')}</div><p class="sub" style="margin-top:0">Chaque groupe est une classe ; chaque barre, une date (de la plus claire à la plus foncée). Hauteur : superficie en hectares.</p>`;
+}
+/* diagramme de Venn à deux ensembles, aires proportionnelles */
+let vennN = 0;
+function vennSvg(A, B, I, la, lb) {
+  A = Math.max(A, 0); B = Math.max(B, 0); I = clamp(I, 0, Math.min(A, B)); if (!A && !B) return '';
+  const r1 = Math.sqrt(A / Math.PI), r2 = Math.sqrt(B / Math.PI), lens = d => { if (d >= r1 + r2) return 0; if (d <= Math.abs(r1 - r2)) return Math.PI * Math.min(r1, r2) ** 2; const a = r1 * r1 * Math.acos((d * d + r1 * r1 - r2 * r2) / (2 * d * r1)), b = r2 * r2 * Math.acos((d * d - r1 * r1 + r2 * r2) / (2 * d * r2)), c = .5 * Math.sqrt((-d + r1 + r2) * (d + r1 - r2) * (d - r1 + r2) * (d + r1 + r2)); return a + b - c; };
+  let lo = Math.abs(r1 - r2), hi = r1 + r2, d;
+  if (I >= Math.min(A, B) * .9999) d = lo; else if (I <= 0) d = hi; else { for (let k = 0; k < 50; k++) { const mid = (lo + hi) / 2; if (lens(mid) > I) lo = mid; else hi = mid; } d = (lo + hi) / 2; }
+  const W = 320, H = 190, span = r1 + d + r2, sc = Math.min((W - 24) / span, (H - 50) / (2 * Math.max(r1, r2))), R1 = r1 * sc, R2 = r2 * sc, D = d * sc, x0 = (W - (R1 + D + R2)) / 2, x1 = x0 + R1, x2 = x1 + D, cy = 28 + (H - 34) / 2, id = 'vn' + (++vennN);
+  return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Diagramme de Venn : ${esc(la)} et ${esc(lb)}"><defs><clipPath id="${id}"><circle cx="${x1.toFixed(1)}" cy="${cy}" r="${R1.toFixed(1)}"/></clipPath></defs>
+    <circle cx="${x1.toFixed(1)}" cy="${cy}" r="${R1.toFixed(1)}" style="fill:var(--loss);fill-opacity:.55;stroke:var(--loss);stroke-width:1.5"/>
+    <circle cx="${x2.toFixed(1)}" cy="${cy}" r="${R2.toFixed(1)}" style="fill:var(--gain);fill-opacity:.55;stroke:var(--gain);stroke-width:1.5"/>
+    <circle cx="${x2.toFixed(1)}" cy="${cy}" r="${R2.toFixed(1)}" clip-path="url(#${id})" style="fill:var(--fo);fill-opacity:.9"/>
+    <text x="${x1.toFixed(1)}" y="14" text-anchor="middle" style="font-size:11px;fill:var(--fg);font-weight:600">${esc(la)}</text><text x="${x2.toFixed(1)}" y="${H - 6}" text-anchor="middle" style="font-size:11px;fill:var(--fg);font-weight:600">${esc(lb)}</text></svg>`;
+}
+function vennBlock(A, B, I, la, lb, setName) {
+  const lost = A - I, gain = B - I, p = v => A > 0 ? ' (' + nf1.format(v / A * 100) + ' % de ' + la + ')' : '';
+  return vennSvg(A, B, I, la, lb) + `<div class="lcr"><span class="sw" style="background:var(--fo)"></span><span>Maintenue, présente aux deux dates</span><b>${nf0.format(I)} ha</b><em>${A > 0 ? nf1.format(I / A * 100) + ' %' : '—'}</em></div>
+  <div class="lcr"><span class="sw" style="background:var(--loss)"></span><span>Perdue, présente seulement en ${esc(la)}</span><b>${nf0.format(lost)} ha</b><em>${A > 0 ? nf1.format(lost / A * 100) + ' %' : '—'}</em></div>
+  <div class="lcr"><span class="sw" style="background:var(--gain)"></span><span>Gagnée, présente seulement en ${esc(lb)}</span><b>${nf0.format(gain)} ha</b><em>${A > 0 ? nf1.format(gain / A * 100) + ' %' : '—'}</em></div>
+  <p class="sub" style="margin-top:6px">Les aires des cercles sont proportionnelles aux superficies. ${esc(setName)} Les pourcentages sont rapportés à ${esc(la)}.</p>`;
+}
+function lossGainFigure(c, s, Y, u) {
+  if (S.fig === 'venn') {
+    const A = s.forest, I = Math.max(0, A - u.loss);
+    return `<div class="sec">Forêt de 2000 et forêt de ${Y}</div>` + vennBlock(A, I + u.gain, I, '2000', String(Y), 'Ensemble : couvert forestier. Perte et gain cumulés jusqu\'en ' + Y + '.');
+  }
+  return `<div class="sec">Perte et gain par année</div><div class="cleg"><span><i style="background:var(--loss)"></i>Perte</span><span><i style="background:var(--gain)"></i>Gain</span><span>Les années après ${Y} sont estompées</span></div>${barChart(c, s, Y)}`;
+}
+function lcGetT(c, ya, yb) {
+  const Ra = lcRasters().find(L => L.year === ya), Rb = lcRasters().find(L => L.year === yb); if (!Ra || !Rb || Ra === Rb) return null;
+  Ra._lct = Ra._lct || {}; const key = lcKey(c) + '>' + Rb.id; let T = Ra._lct[key]; if (T === undefined) { try { T = lcTransition(Ra, Rb, c); } catch (_) { T = null; } Ra._lct[key] = T; } return T;
+}
+function lcVennData(c, d0, d1) {
+  const T = lcGetT(c, d0, d1); if (!T) return null;
+  const rowT = new Map(), colT = new Map(); T.f.forEach((o, a) => o.forEach((ha, b) => { rowT.set(a, (rowT.get(a) || 0) + ha); colT.set(b, (colT.get(b) || 0) + ha); }));
+  let keys = [...new Set([...rowT.keys(), ...colT.keys()])].filter(k => FOREST_RE.test(k)), name = 'Ensemble : couvert forestier.';
+  if (!keys.length) { const dom = [...rowT.entries()].sort((a, b) => b[1] - a[1])[0]; keys = dom ? [dom[0]] : []; name = 'Aucune classe forestière reconnue : ensemble = classe dominante « ' + (keys[0] || '') + ' ».'; }
+  const isK = k => keys.includes(k); let A = 0, B = 0, I = 0;
+  T.f.forEach((o, a) => o.forEach((ha, b) => { if (isK(a)) A += ha; if (isK(b)) B += ha; if (isK(a) && isK(b)) I += ha; }));
+  return { A, B, I, name };
+}
+function lcFigure(c, s, sel) {
+  const d0 = s.years[0], d1 = s.years[s.years.length - 1];
+  if (S.fig === 'venn') {
+    const v = s.years.length > 1 ? lcVennData(c, d0, d1) : null;
+    if (v) return `<div class="sec">Venn : ${d0} et ${d1}</div>` + vennBlock(v.A, v.B, v.I, String(d0), String(d1), v.name + ' Calculé pixel par pixel entre les deux rasters.');
+    return `<p class="note">${s.years.length > 1 ? "Le diagramme de Venn de l'occupation du sol demande deux rasters datés : un CSV de superficies ne dit pas quelles surfaces se recouvrent." : 'Il faut au moins deux dates pour comparer.'} Histogramme affiché à la place.</p>` + lcHist(s, sel);
+  }
+  return lcHist(s, sel);
+}
+/* points de perte cumulée (en %) à partir de l'occupation du sol, pour comparer */
+function lcCmpPts(c) {
+  const s = lcSeries(c); if (s.years.length < 2) return null;
+  const f = s.years.map(y => lcForest(s, y)); if (!(f[0] > 0)) return null;
+  const at = y => { if (y <= s.years[0]) return f[0]; const n = s.years.length; if (y >= s.years[n - 1]) return f[n - 1]; for (let i = 1; i < n; i++) if (y <= s.years[i]) { const t = (y - s.years[i - 1]) / (s.years[i] - s.years[i - 1]); return f[i - 1] + t * (f[i] - f[i - 1]); } return f[n - 1]; };
+  let mx = 0; const pts = Array.from({ length: 25 }, (_, i) => { mx = Math.max(mx, (f[0] - at(2001 + i)) / f[0] * 100); return mx; });
+  return { pts, forest0: f[0], d0: s.years[0], d1: s.years[s.years.length - 1], f1: f[f.length - 1] };
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-act="fig"]'); if (!b) return; S.fig = b.dataset.f; renderDetail();
+  const f = document.querySelector('[data-act="fig"][data-f="' + S.fig + '"]'); if (f) f.focus();
+});
+
+/* --- projet publiable (projet.json) --- */
+const PROJ_FILE = 'projet.json';
+function u8ToB64(u8) { let s = ''; const n = 0x8000; for (let i = 0; i < u8.length; i += n) s += String.fromCharCode.apply(null, u8.subarray(i, i + n)); return btoa(s); }
+function b64ToU8(b) { const s = atob(b), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; }
+async function gzU8(u8) { try { if (window.CompressionStream) { const o = await new Response(new Blob([u8]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer(); return { z: true, u: new Uint8Array(o) }; } } catch (_) {} return { z: false, u: u8 }; }
+async function ungzU8(u8) { const o = await new Response(new Blob([u8]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); return new Uint8Array(o); }
+function projBases(bsel) { const L = BASES.filter(b => !b.del && !b.pub && (!bsel || bsel.has(b.id))); return { list: L.map(b => ({ id: b.id, name: b.name, del: false, country: b.country.map(rndR), prov: b.prov.map(p => ({ n: p.n, c: p.c, r: p.r.map(rndR) })) })), active: L.some(b => b.id === S.baseId) ? S.baseId : 'orig' }; }
+async function buildProject(sel, bsel) {
+  const layers = [];
+  for (const L of S.layers) {
+    if (!L.uid || L.pub || (sel && !sel.has(L.uid))) continue; const m = layerMeta(L);
+    if (L.type === 'vector') layers.push({ m, k: 'v', t: L.src });
+    else { const g = await gzU8(new Uint8Array(await L.src.arrayBuffer())); layers.push({ m, k: 'r', n: L.src.name || (L.name + '.tif'), z: g.z, b: u8ToB64(g.u) }); }
+  }
+  const keep = new Set(layers.map(e => e.m.uid));
+  const user = S.user.filter(c => !c.pub && (!c.src || keep.has(c.src))), ext = {}; user.forEach(c => { if (S.ext[c.id]) ext[c.id] = S.ext[c.id]; });
+  return { format: 'obs-cfcl-projet', v: 1, date: new Date().toISOString(), user, ext, bases: projBases(bsel), layers };
+}
+async function loadProject(P, pub) {
+  if (!P || P.format !== 'obs-cfcl-projet') { toast('Fichier de projet non reconnu'); return false; }
+  const have = new Set(S.layers.map(l => l.uid)); let nl = 0, nf = 0;
+  for (const e of P.layers || []) {
+    const m = e.m; if (!m || have.has(m.uid)) continue;
+    try {
+      let data; if (e.k === 'v') data = e.t; else { let u = b64ToU8(e.b); if (e.z) u = await ungzU8(u); data = new File([u], e.n || (m.name + '.tif'), { type: 'image/tiff' }); }
+      await addFromRecord(m, data, true);
+      const L = S.layers.find(l => l.uid === m.uid); if (L) { if (pub) L.pub = true; else await persistNew(L); nl++; }
+    } catch (_) {}
+  }
+  (P.user || []).forEach(c => {
+    if (!c || !c.id || !c.polys || !c.bbox || byId(c.id)) return;
+    c.sizeDeg = Math.max(c.bbox[2] - c.bbox[0], c.bbox[3] - c.bbox[1]); if (pub) c.pub = true; S.user.push(c); if (P.ext && P.ext[c.id]) S.ext[c.id] = P.ext[c.id]; nf++;
+  });
+  const bl = (P.bases && P.bases.list) || []; let nb = 0;
+  bl.forEach(b => { if (!BASES.some(x => x.id === b.id)) { if (pub) b.pub = true; BASES.push(b); nb++; } });
+  if (nf) { try { rebuildCF(); } catch (_) {} }
+  if (nb) { if (!pub) saveBases(); renderBm(); if (pub && S.baseId === 'orig' && P.bases.active && P.bases.active !== 'orig' && BASES.some(x => x.id === P.bases.active)) setBaseId(P.bases.active); }
+  if (!pub) persist();
+  try { schedule(true); refreshPanel(); if (S.tab === 'couches') renderLayersTab(); } catch (_) {}
+  if (pub ? (nl || nf || nb) : true) toast(pub ? `Projet publié chargé : ${nl} couche(s), ${nf} CFCL` : `Projet ouvert : ${nl} couche(s), ${nf} CFCL ajoutée(s)`);
+  return true;
+}
+async function fetchProject() { try { const r = await fetch(PROJ_FILE, { cache: 'no-cache' }); if (!r.ok) return; const P = await r.json(); await loadProject(P, true); } catch (_) {} }
+function projCard() {
+  const ls = S.layers.filter(l => l.uid && !l.pub), bs = BASES.filter(b => !b.del && !b.pub);
+  return `<div class="card"><h3>Publier mes données</h3><p>Cochez les couches à inclure, puis exportez le projet. Déposez le fichier <b>projet.json</b> à côté de <b>index.html</b> sur votre hébergement : toute personne qui ouvre votre lien verra vos couches, CFCL, statistiques et fonds de carte, sans rien importer.</p>
+    <div id="pjl">${ls.length ? ls.map(l => `<label style="display:block;margin:2px 0"><input type="checkbox" class="pjc" value="${esc(l.uid)}" checked> ${esc(l.name)} <small>(${l.type === 'raster' ? 'raster' : 'vecteur'})</small></label>`).join('') : '<p>Aucune couche importée. Les fiches CFCL et les statistiques sont exportées dans tous les cas.</p>'}</div>
+    ${bs.length ? `<div class="sec" style="margin-top:8px">Fonds de carte</div>` + bs.map(b => `<label style="display:block;margin:2px 0"><input type="checkbox" class="pjb" value="${esc(b.id)}" checked> ${esc(b.name)} <small>(${b.prov.length} limites)</small></label>`).join('') : '<p style="margin-top:8px">Aucun fond de carte importé.</p>'}
+    <div class="btns" style="margin:8px 0 0"><button class="btn pri" type="button" data-act="projexp">Exporter le projet (projet.json)</button></div>
+    <label class="f" for="pjfile" style="margin-top:10px">Ouvrir un projet (récupérer vos données sur un autre appareil)</label>
+    <input type="file" id="pjfile" accept=".json,application/json" aria-label="Fichier projet.json">
+    <div class="log" id="pjlog" aria-live="polite"></div></div>`;
+}
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-act="projexp"]'); if (!b) return;
+  const log = $('#pjlog'); if (log) log.textContent = 'Préparation du projet…';
+  try {
+    const sel = new Set([...document.querySelectorAll('.pjc:checked')].map(x => x.value));
+    const bsel = new Set([...document.querySelectorAll('.pjb:checked')].map(x => x.value));
+    const P = await buildProject(sel, bsel), txt = JSON.stringify(P), mb = txt.length / 1048576;
+    if (log) log.textContent = `${P.layers.length} couche(s), ${P.user.length} CFCL, ${P.bases.list.length} fond(s). Taille : ${mb.toFixed(1)} Mo.` + (mb > 25 ? ' Ce fichier dépasse 25 Mo, limite de plusieurs hébergements gratuits : décochez des rasters lourds.' : '');
+    await saveFile('projet.json', txt);
+  } catch (err) { if (log) log.textContent = 'Export impossible : ' + (err && err.message || err); }
+});
+
 /* --- événements --- */
 document.addEventListener('change', e => {
   const t = e.target;
@@ -1763,7 +2157,7 @@ document.addEventListener('click', e => {
   const b = e.target.closest('[data-act]'); if (!b) return; const a = b.dataset.act, L = layerById(b.dataset.id);
   if (a === 'lsel') { S.lsel = b.dataset.id; renderLayersTab(); }
   else if (a === 'lzoom' && L) flyTo(boxTarget(L.bbox));
-  else if (a === 'ldel' && L) { dropCfcl(L); S.layers = S.layers.filter(x => x !== L); if (S.lsel === L.id) S.lsel = S.layers.length ? S.layers[S.layers.length - 1].id : null; if (S.hl && S.hl.lid === L.id) S.hl = null; layersChanged(true); }
+  else if (a === 'ldel' && L) { trashLayer(L); dropCfcl(L); S.layers = S.layers.filter(x => x !== L); if (S.lsel === L.id) S.lsel = S.layers.length ? S.layers[S.layers.length - 1].id : null; if (S.hl && S.hl.lid === L.id) S.hl = null; layersChanged(true); }
   else if ((a === 'lup' || a === 'ldown') && L) { const i = S.layers.indexOf(L), j = a === 'lup' ? i + 1 : i - 1; if (j >= 0 && j < S.layers.length) { S.layers.splice(i, 1); S.layers.splice(j, 0, L); layersChanged(true); } }
   else if (a === 'dlgeo' && L) saveFile(L.name + '.json', vecGeo(L));
   else if (a === 'dlcsv' && L) saveFile(L.name + '.csv', '﻿' + (L.type === 'vector' ? vecCsv(L) : rasCsv(L)));
@@ -1853,7 +2247,7 @@ function renderTiles() {
   const at = $('#attr'); at.textContent = bm.a; at.hidden = false;
 }
 function setBasemap(k) { S.basemap = k; try { localStorage.setItem('obs-basemap', k); } catch (_) {} tileOk = tileErr = 0; tileWarned = false; $('#tiles').innerHTML = ''; TILES.clear(); renderTiles(); }
-$('#bmbtn').onclick = () => { const m = $('#bmmenu'); m.hidden = !m.hidden; $('#bmbtn').setAttribute('aria-expanded', String(!m.hidden)); document.querySelectorAll('#bmmenu input').forEach(i => { i.checked = i.value === S.basemap; }); };
+$('#bmbtn').onclick = () => { const m = $('#bmmenu'); m.hidden = !m.hidden; $('#bmbtn').setAttribute('aria-expanded', String(!m.hidden)); document.querySelectorAll('#bmmenu input[name=bm]').forEach(i => { i.checked = i.value === S.basemap; }); renderBm(); };
 $('#bmmenu').addEventListener('change', e => { if (e.target.name === 'bm') { setBasemap(e.target.value); $('#bmmenu').hidden = true; $('#bmbtn').setAttribute('aria-expanded', 'false'); } });
 /* ---------- Actions du panneau ---------- */
 document.addEventListener('click', e => {
@@ -1879,15 +2273,15 @@ document.addEventListener('click', e => {
   else if (a === 'fsave') saveFiche();
   else if (a === 'fedit') { const c = byId(b.dataset.id); if (c) { S.drawing = false; S.draft = { polys: c.polys, pts: [], closed: false, editId: c.id }; S.sel = c.id; setTab('fiche'); flyTo(targetFor(c)); schedule(true); } }
   else if (a === 'fsee') selectCfcl(b.dataset.id, true);
-  else if (a === 'fdel') { const id = b.dataset.id; S.user = S.user.filter(c => c.id !== id); delete S.ext[id]; if (S.sel === id) S.sel = null; if (S.draft.editId === id) resetDraft(); persist(); toast('Fiche retirée'); setTab('fiche'); schedule(true); }
+  else if (a === 'fdel') { const id = b.dataset.id; trashFiche(id); S.user = S.user.filter(c => c.id !== id); delete S.ext[id]; if (S.sel === id) S.sel = null; if (S.draft.editId === id) resetDraft(); persist(); toast('Fiche retirée'); setTab('fiche'); schedule(true); }
   else if (a === 'fexpcsv') { const t = fichesCsv(); $('#fexp').value = t; copyText(t, $('#fexp')); }
   else if (a === 'fexpjson') { const t = JSON.stringify(S.user.map(c => ({ id: c.id, nom: c.name, props: c.props || {}, geometry: { type: 'MultiPolygon', coordinates: c.polys } })), null, 1); $('#fexp').value = t; copyText(t, $('#fexp')); }
-  else if (a === 'baseres') { BASE = BASEGEO; drawBase(); updateView(); toast('Fond de carte rétabli'); }
+  else if (a === 'baseres') { setBaseId('orig'); toast("Fond d'origine utilisé"); }
   else if (a === 'copyembed') copyText($('#embcode').value, $('#embcode'));
   else if (a === 'copylink') copyText($('#embl').value, $('#embl'));
   else if (a === 'addgeo') { const t = $('#gtxt').value.trim(); if (!t) toast('Collez un GeoJSON ou choisissez un fichier'); else addGeo(t); }
   else if (a === 'samplegeo') { $('#gtxt').value = JSON.stringify(SAMPLE_GEO, null, 1); toast('Exemple chargé : cliquez sur Ajouter à la carte'); }
-  else if (a === 'cleargeo') { S.user.forEach(c => delete S.ext[c.id]); S.user = []; if (S.sel && !byId(S.sel)) S.sel = null; persist(); toast('Limites importées retirées'); schedule(true); }
+  else if (a === 'cleargeo') { S.user.forEach(c => { trashFiche(c.id); delete S.ext[c.id]; }); S.user = []; if (S.sel && !byId(S.sel)) S.sel = null; persist(); toast('Limites importées retirées'); schedule(true); }
   else if (a === 'addcsv') { const t = $('#ctxt').value.trim(); if (!t) log('Collez un CSV ou choisissez un fichier.'); else addCsv(t); }
   else if (a === 'samplecsv') { $('#ctxt').value = sampleCsv(); log('Exemple chargé. Ajoutez d\'abord la limite exemple (GeoJSON), puis cliquez sur Appliquer.'); }
   else if (a === 'expcsv') { const t = csvAll(); $('#expout').value = t; copyText(t, $('#expout')); }
@@ -1896,7 +2290,7 @@ document.addEventListener('click', e => {
 
 /* ---------- Démarrage ---------- */
 window.addEventListener('hashchange', () => { if (readHash()) { setTab(S.tab); const c = S.sel && byId(S.sel); flyTo(c ? targetFor(c) : fitAll(), 0); schedule(true); } });
-restore(); drawBase(); updateDemoUi();
+restore(); loadBases(); drawBase(); renderBm(); updateDemoUi(); recoverState().then(recoverBases).catch(() => {}).then(() => { updateDemoUi(); return loadLayers(); }).then(fetchProject);
 const had = readHash();
 setTab(had && S.sel ? 'detail' : 'list');
 Object.assign(V, fitAll());
@@ -1906,3 +2300,4 @@ requestAnimationFrame(() => {
 });
 })();
 </script>
+</body></html>
