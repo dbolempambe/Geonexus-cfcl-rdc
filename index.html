@@ -289,6 +289,31 @@ ul.src li{margin:3px 0}
   .tlabel{display:none}
 }
 @media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
+.tabs button .albd{display:inline-block;margin-left:5px;background:var(--loss);color:#fff;border-radius:999px;font-size:10px;font-weight:700;padding:1px 6px;vertical-align:middle}
+.al{display:flex;flex-direction:column;gap:12px}
+.alt{font-size:18px;font-weight:700}.als{font-size:12px;color:var(--muted)}
+.alkp{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.alk{border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:10px}
+.alk b{display:block;font-size:20px;color:var(--loss)}.alk span{font-size:11px;color:var(--muted)}
+.alcard{border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:12px}
+.alh{font-weight:700;font-size:13px;margin-bottom:8px}
+.alrow{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+.al input[type=url]{width:100%;box-sizing:border-box}.alnote{font-size:12px;color:var(--muted);margin-top:6px;min-height:16px}
+.aldet{font-size:12px;color:var(--muted);margin-top:6px}.aldet summary{cursor:pointer;color:var(--fg)}
+.alfl{display:grid;grid-template-columns:1fr 1fr;gap:8px}.alfl .full{grid-column:1/-1}
+.alck{display:flex;gap:6px;align-items:center;font-size:13px}
+.alcw{position:relative}.alsvg{width:100%;height:auto;display:block}
+.alb{fill:var(--loss);opacity:.85;cursor:pointer}.alb:hover{opacity:1}
+.alx{font-size:8px;fill:var(--muted)}
+.altip{position:absolute;top:0;background:var(--fg);color:var(--bg,#fff);border-radius:8px;padding:5px 8px;font-size:11px;display:flex;flex-direction:column;pointer-events:none;width:100px}
+.alnone{font-size:12px;color:var(--muted)}
+.alrk{display:grid;grid-template-columns:1fr 70px 28px;gap:8px;align-items:center;width:100%;border:0;background:transparent;padding:5px 0;text-align:left;cursor:pointer;color:var(--fg)}
+.alrn{font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.alrbar{height:6px;background:var(--line);border-radius:3px;overflow:hidden}.alrbar i{display:block;height:100%;background:var(--loss)}.alrv{font-size:12px;font-weight:700;text-align:right}
+.alit{display:grid;grid-template-columns:14px 1fr;column-gap:8px;width:100%;border:0;border-bottom:1px solid var(--line);background:transparent;padding:7px 0;text-align:left;cursor:pointer;color:var(--fg)}
+.alit.new .alm b{color:var(--loss)}.ald{width:9px;height:9px;border-radius:50%;background:#e8a317;margin-top:4px;grid-row:1/3}.ald.hi{background:var(--loss)}
+.alm{font-size:13px}.alsb{font-size:11px;color:var(--muted)}
+.alp{fill:#e8a317;fill-opacity:.8;stroke:#fff;stroke-width:1;vector-effect:non-scaling-stroke;pointer-events:none}.alp.hi{fill:var(--loss)}
+.alsel{fill:none;stroke:var(--loss);stroke-width:2.5;vector-effect:non-scaling-stroke;pointer-events:none}
 </style>
 
 <style>
@@ -440,6 +465,7 @@ body.splitting .mapcard,body.splitting .panel{pointer-events:none}
           <g id="cells"></g>
           <g id="outl"></g>
           <g id="mks"></g>
+          <g id="alg" pointer-events="none"></g>
           <g id="draw"></g>
           <g id="hlg"></g>
         </svg>
@@ -483,6 +509,7 @@ body.splitting .mapcard,body.splitting .panel{pointer-events:none}
         <button role="tab" type="button" data-tab="detail" aria-selected="false">Détail</button>
         <button role="tab" type="button" data-tab="perte" aria-selected="false">Perte</button>
         <button role="tab" type="button" data-tab="gain" aria-selected="false">Gain</button>
+        <button role="tab" type="button" data-tab="alertes" aria-selected="false">Alertes</button>
         <button role="tab" type="button" data-tab="compare" aria-selected="false">Comparer</button>
         <button role="tab" type="button" data-tab="fiche" aria-selected="false">Fiche</button>
         <button role="tab" type="button" data-tab="couches" aria-selected="false">Occupation du sol</button>
@@ -797,7 +824,7 @@ function updateView() {
     }
     if (sel || diaPx >= 34) mk += `<text class="lbl" font-size="${11.5 * dpp}" stroke-width="${3.5 * dpp}" x="${ce[0]}" y="${-ce[1] - (diaPx < 34 ? 15 * dpp : -c.sizeDeg / 2 - 6 * dpp)}">${esc(c.name)}</text>`;
   }
-  $('#outl').innerHTML = ol; $('#mks').innerHTML = mk;
+  $('#outl').innerHTML = ol; $('#mks').innerHTML = mk; try { drawAlerts(dpp); } catch (_) {}
   // visibilité des mosaïques
   const groups = $('#cells').children;
   for (const gEl of groups) { const c = byId(gEl.getAttribute('data-cfc')); gEl.style.display = c && c.sizeDeg / dpp < 10 ? 'none' : ''; }
@@ -1220,6 +1247,157 @@ function infoShell() {
   <p>Les limites et les fiches viennent de GeoCFCL (rdc.geocfcl.org). Les données de perte et de gain du couvert forestier sont issues de Global Forest Watch (GFW). Ce sont des estimations satellitaires : elles servent à repérer les tendances et ne remplacent pas la vérification sur le terrain.</p></div></div>`;
 }
 document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-infogo]'); if (b) setTab(b.dataset.infogo); });
+/* ---------- Onglet Alertes : mises à jour de la déforestation ---------- */
+const AL = { items: [], upd: '', seen: 0, url: '', show: true, per: 84, src: '', cf: '', only: false, sel: null, msg: '' };
+const AL_KEY = 'obs-alertes-v1', AL_MAX = 30000;
+function alSave() { try { localStorage.setItem(AL_KEY, JSON.stringify({ items: AL.items, upd: AL.upd, seen: AL.seen, url: AL.url, show: AL.show })); } catch (_) { try { AL.items = AL.items.slice(-8000); localStorage.setItem(AL_KEY, JSON.stringify({ items: AL.items, upd: AL.upd, seen: AL.seen, url: AL.url, show: AL.show })); } catch (_) {} } }
+function alLoad() { try { const j = JSON.parse(localStorage.getItem(AL_KEY) || 'null'); if (j) { AL.items = j.items || []; AL.upd = j.upd || ''; AL.seen = j.seen || 0; AL.url = j.url || ''; AL.show = j.show !== false; } } catch (_) {} }
+function alDate(v) {
+  if (v == null || v === '') return '';
+  if (typeof v === 'number') { const d = new Date(v > 1e11 ? v : v * 1000); return isNaN(d) ? '' : d.toISOString().slice(0, 10); }
+  const s = String(v).trim(); let m = s.match(/^(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})/); if (m) return m[1] + '-' + m[2].padStart(2, '0') + '-' + m[3].padStart(2, '0');
+  m = s.match(/^(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{4})/); if (m) return m[3] + '-' + m[2].padStart(2, '0') + '-' + m[1].padStart(2, '0');
+  return '';
+}
+function alNum(v) { const n = parseFloat(String(v).replace(',', '.')); return isFinite(n) ? n : null; }
+function alCsv(t) {
+  t = t.replace(/^﻿/, ''); const first = t.split(/\r?\n/)[0] || ''; const sep = (first.match(/;/g) || []).length > (first.match(/,/g) || []).length ? ';' : ',';
+  const rows = []; let r = [], f = '', q = false;
+  for (let i = 0; i < t.length; i++) { const ch = t[i];
+    if (q) { if (ch === '"') { if (t[i + 1] === '"') { f += '"'; i++; } else q = false; } else f += ch; }
+    else if (ch === '"') q = true; else if (ch === sep) { r.push(f); f = ''; } else if (ch === '\n') { r.push(f); rows.push(r); r = []; f = ''; } else if (ch !== '\r') f += ch; }
+  if (f !== '' || r.length) { r.push(f); rows.push(r); }
+  if (rows.length < 2) return [];
+  const h = rows[0].map(x => x.trim().toLowerCase());
+  return rows.slice(1).filter(x => x.some(v => v.trim())).map(x => { const o = {}; h.forEach((k, i) => o[k] = x[i]); return o; });
+}
+function alNorm(o) {
+  const g = (...k) => { for (const a of k) if (o[a] != null && o[a] !== '') return o[a]; return null; };
+  const x = alNum(g('lon', 'lng', 'longitude', 'x')), y = alNum(g('lat', 'latitude', 'y')); if (x == null || y == null || Math.abs(x) > 180 || Math.abs(y) > 90) return null;
+  const d = alDate(g('date', 'alert_date', 'date_alerte', 'datealerte', 'detect_date', 'date_detection', 'confirmation_date'));
+  const ha = alNum(g('surface_ha', 'ha', 'area_ha', 'superficie_ha', 'surface', 'area')) || 0;
+  let lv = String(g('niveau', 'confiance', 'confidence', 'level', 'conf') || '').toLowerCase();
+  lv = /haut|high|confirm|^3$|^2$|^h/.test(lv) ? 'haute' : lv ? 'normale' : '';
+  return { d: d || new Date().toISOString().slice(0, 10), x: +x.toFixed(5), y: +y.toFixed(5), ha: +ha.toFixed(3), src: String(g('source', 'systeme', 'système', 'system', 'type') || 'Autre').trim(), lv, cf: String(g('cfcl_id', 'cfcl', 'id_cfcl') || '').trim(), pv: '' };
+}
+function alParse(txt, name) {
+  let arr = []; const s = txt.trim();
+  try {
+    if (s[0] === '{' || s[0] === '[') { const j = JSON.parse(s);
+      if (j.type === 'FeatureCollection') arr = j.features.filter(f => f.geometry).map(f => { const p = Object.assign({}, f.properties), c = f.geometry.type === 'Point' ? f.geometry.coordinates : null; if (c) { p.lon = c[0]; p.lat = c[1]; } else { const ring = f.geometry.type === 'Polygon' ? f.geometry.coordinates[0] : f.geometry.type === 'MultiPolygon' ? f.geometry.coordinates[0][0] : null; if (!ring) return null; p.lon = ring.reduce((a, q) => a + q[0], 0) / ring.length; p.lat = ring.reduce((a, q) => a + q[1], 0) / ring.length; } return p; }).filter(Boolean);
+      else arr = Array.isArray(j) ? j : (j.alertes || j.alerts || j.items || []);
+      if (j && j.maj) AL.upd = String(j.maj);
+    } else arr = alCsv(s);
+  } catch (_) { return null; }
+  return arr.map(o => { const k = {}; Object.keys(o).forEach(q => k[q.toLowerCase()] = o[q]); return alNorm(k); }).filter(Boolean);
+}
+function alMatch(a) {
+  if (!a.cf || !byId(a.cf)) a.cf = '';
+  if (!a.cf) for (const c of all()) { if (c.demo || !c.bbox || a.x < c.bbox[0] || a.x > c.bbox[2] || a.y < c.bbox[1] || a.y > c.bbox[3]) continue; if ((c.polys || []).some(p => p[0] && pip(a.x, a.y, p[0]))) { a.cf = c.id; break; } }
+  if (!a.pv) { const c = a.cf && byId(a.cf); a.pv = (c && c.prov) || provOf(a.x, a.y) || ''; }
+  return a;
+}
+function alMerge(list) {
+  const have = new Set(AL.items.map(a => a.d + '|' + a.x + '|' + a.y)); let n = 0;
+  list.forEach(a => { const k = a.d + '|' + a.x + '|' + a.y; if (have.has(k)) return; have.add(k); a.t = Date.now(); AL.items.push(alMatch(a)); n++; });
+  AL.items.sort((p, q) => p.d < q.d ? -1 : p.d > q.d ? 1 : 0); if (AL.items.length > AL_MAX) AL.items = AL.items.slice(-AL_MAX);
+  if (!AL.upd || n) AL.upd = new Date().toISOString(); alSave(); return n;
+}
+function alRematch() { AL.items.forEach(a => { a.cf = ''; a.pv = ''; alMatch(a); }); alSave(); }
+function alRecent(days) { const lim = new Date(Date.now() - days * 864e5).toISOString().slice(0, 10); return AL.items.filter(a => a.d >= lim); }
+function alFiltered() {
+  const lim = AL.per ? new Date(Date.now() - AL.per * 864e5).toISOString().slice(0, 10) : '';
+  return AL.items.filter(a => (!lim || a.d >= lim) && (!AL.src || a.src === AL.src) && (!AL.cf || a.cf === AL.cf) && (!AL.only || a.cf));
+}
+function alBadge() {
+  const b = document.querySelector('#tabs [data-tab="alertes"]'); if (!b) return;
+  const n = AL.items.filter(a => (a.t || 0) > AL.seen).length; let s = b.querySelector('.albd');
+  if (n && S.tab !== 'alertes') { if (!s) { s = document.createElement('span'); s.className = 'albd'; b.appendChild(s); } s.textContent = n > 999 ? '999+' : n; } else if (s) s.remove();
+}
+function drawAlerts(dpp) {
+  const g = document.getElementById('alg'); if (!g) return;
+  if (!AL.show || !AL.items.length || (S.tab !== 'alertes')) { g.innerHTML = ''; return; }
+  const L = alFiltered().slice(-3000), r = 4.5 * dpp; let h = '';
+  L.forEach(a => { h += `<circle class="alp${a.lv === 'haute' ? ' hi' : ''}" cx="${a.x}" cy="${-a.y}" r="${r}"/>`; });
+  if (AL.sel) { const a = AL.items[AL.sel.i]; if (a) h += `<circle class="alsel" cx="${a.x}" cy="${-a.y}" r="${13 * dpp}"/>`; }
+  g.innerHTML = h;
+}
+function alRedraw() { try { drawAlerts(V.dpp); } catch (_) {} }
+function alertesShell() {
+  return `<div class="al">
+  <div class="alhead"><div><div class="alt">Alertes hebdomadaires de déforestation</div><div class="als" id="alsub"></div></div></div>
+  <div class="alkp" id="alkp"></div>
+  <div class="alcard"><div class="alh">Mettre à jour</div>
+    <div class="alrow"><button class="btn pri" type="button" id="alref">Actualiser</button><label class="btn" for="alfile" style="cursor:pointer">Importer un fichier</label><input type="file" id="alfile" accept=".csv,.json,.geojson,application/json,text/csv" multiple hidden><button class="btn" type="button" id="almod">Modèle</button></div>
+    <label class="f" for="alurl">Adresse du fichier de mises à jour (optionnel)</label>
+    <input type="url" id="alurl" placeholder="alertes.json ou https://…/alertes.json" value="${esc(AL.url)}">
+    <div class="alnote" id="almsg" aria-live="polite"></div>
+    <details class="aldet"><summary>Comment les mises à jour arrivent</summary><p>À chaque ouverture, la plateforme lit le fichier <b>alertes.json</b> placé à côté de <b>index.html</b> (ou l'adresse indiquée ci-dessus) et ajoute les nouvelles alertes. Vous pouvez aussi importer un fichier CSV, JSON ou GeoJSON (colonnes : date, lon, lat, surface_ha, source, niveau, cfcl_id). Les alertes sont rattachées à la CFCL qui les contient.</p></details>
+  </div>
+  <div class="alcard"><div class="alh">Filtres</div><div class="alfl">
+    <div><label class="f" for="alper">Période</label><select id="alper"><option value="7">Cette semaine</option><option value="28">4 dernières semaines</option><option value="84">12 dernières semaines</option><option value="365">Dernière année</option><option value="0">Tout</option></select></div>
+    <div><label class="f" for="alsrc">Source</label><select id="alsrc"></select></div>
+    <div class="full"><label class="f" for="alcf">CFCL</label><select id="alcf"></select></div>
+    <label class="alck full"><input type="checkbox" id="alonly"> Seulement dans les CFCL</label>
+    <label class="alck full"><input type="checkbox" id="alshow"> Afficher les alertes sur la carte</label></div></div>
+  <div class="alcard"><div class="alh">Alertes par semaine</div><div id="alchart"></div></div>
+  <div class="alcard"><div class="alh">CFCL les plus touchées</div><div id="alrank"></div></div>
+  <div class="alcard"><div class="alh">Dernières alertes</div><div id="allist"></div></div></div>`;
+}
+const alN = v => nf1.format(v || 0);
+function alWk(d) { const t = new Date(d + 'T00:00:00Z'), w = (t.getUTCDay() + 6) % 7; t.setUTCDate(t.getUTCDate() - w); return t.toISOString().slice(0, 10); }
+function alFmt(d) { const m = String(d).match(/^(\d{4})-(\d\d)-(\d\d)/); return m ? m[3] + '/' + m[2] + '/' + m[1] : d; }
+function renderAlertes() {
+  if (!$('#alkp')) return;
+  const L = alFiltered(), ha = L.reduce((s, a) => s + (a.ha || 0), 0), cfs = new Set(L.map(a => a.cf).filter(Boolean)), last = AL.items.length ? AL.items[AL.items.length - 1].d : '';
+  $('#alsub').innerHTML = AL.upd ? '<span>Dernière mise à jour</span> : ' + alFmt(AL.upd) : '<span>Aucune mise à jour reçue</span>';
+  $('#alkp').innerHTML = [[L.length, 'Alertes'], [alN(ha), 'Hectares'], [cfs.size, 'CFCL touchées'], [alRecent(7).length, 'Cette semaine'], [last ? alFmt(last) : '—', 'Dernière alerte']].map(k => `<div class="alk"><b>${k[0]}</b><span>${k[1]}</span></div>`).join('');
+  const srcs = [...new Set(AL.items.map(a => a.src))].sort(), cfl = [...new Set(AL.items.map(a => a.cf).filter(Boolean))].map(id => byId(id)).filter(Boolean).sort((a, b) => a.name.localeCompare(b.name, 'fr'));
+  $('#alsrc').innerHTML = '<option value="">Toutes</option>' + srcs.map(s => `<option${s === AL.src ? ' selected' : ''}>${esc(s)}</option>`).join('');
+  $('#alcf').innerHTML = '<option value="">Toutes les CFCL</option>' + cfl.map(c => `<option value="${esc(c.id)}"${c.id === AL.cf ? ' selected' : ''}>${esc(c.name)}</option>`).join('');
+  $('#alper').value = String(AL.per); $('#alonly').checked = AL.only; $('#alshow').checked = AL.show;
+  if (!AL.items.length) { $('#alchart').innerHTML = $('#alrank').innerHTML = $('#allist').innerHTML = '<div class="alnone">Aucune alerte pour le moment. Placez un fichier alertes.json à côté de index.html, ou importez un fichier.</div>'; alRedraw(); return; }
+  // graphique par mois
+  const mo = new Map(); L.forEach(a => { const k = alWk(a.d); const o = mo.get(k) || { n: 0, ha: 0 }; o.n++; o.ha += a.ha || 0; mo.set(k, o); });
+  const ks = [...mo.keys()].sort(), mx = Math.max(1, ...ks.map(k => mo.get(k).n)), W = 300, H = 120, bw = Math.min(26, (W - 10) / Math.max(1, ks.length) - 4);
+  $('#alchart').innerHTML = `<div class="alcw"><svg viewBox="0 0 ${W} ${H + 18}" class="alsvg" role="img" aria-label="Alertes par mois">` + ks.map((k, i) => { const o = mo.get(k), h = Math.max(2, o.n / mx * H), x = 6 + i * ((W - 12) / ks.length) + ((W - 12) / ks.length - bw) / 2; return `<rect class="alb" data-k="${k}" data-n="${o.n}" data-h="${alN(o.ha)}" x="${x}" y="${H - h}" width="${bw}" height="${h}" rx="3"/>` + (ks.length <= 12 || i % 3 === 0 ? `<text x="${x + bw / 2}" y="${H + 12}" text-anchor="middle" class="alx">${k.slice(8)}/${k.slice(5, 7)}</text>` : ''); }).join('') + `</svg><div class="altip" id="altip" hidden></div></div>`;
+  // classement
+  const rk = new Map(); L.forEach(a => { if (!a.cf) return; const o = rk.get(a.cf) || { n: 0, ha: 0 }; o.n++; o.ha += a.ha || 0; rk.set(a.cf, o); });
+  const rr = [...rk].sort((a, b) => b[1].n - a[1].n).slice(0, 8), rm = rr.length ? rr[0][1].n : 1;
+  $('#alrank').innerHTML = rr.length ? rr.map(([id, o]) => { const c = byId(id); return `<button class="alrk" type="button" data-cf="${esc(id)}"><span class="alrn">${esc(c ? c.name : id)}</span><span class="alrbar"><i style="width:${o.n / rm * 100}%"></i></span><span class="alrv">${o.n}</span></button>`; }).join('') : '<div class="alnone">Aucune alerte dans une CFCL sur cette période.</div>';
+  // liste
+  const idx = []; AL.items.forEach((a, i) => idx.push(i)); const fl = new Set(L);
+  const ls = idx.filter(i => fl.has(AL.items[i])).slice(-100).reverse();
+  $('#allist').innerHTML = ls.length ? ls.map(i => { const a = AL.items[i], c = a.cf && byId(a.cf); return `<button class="alit${(a.t || 0) > AL.seen ? ' new' : ''}" type="button" data-i="${i}"><span class="ald ${a.lv === 'haute' ? 'hi' : ''}"></span><span class="alm"><b>${alFmt(a.d)}</b> · ${alN(a.ha)} ha</span><span class="alsb">${esc(a.src)}${c ? ' · ' + esc(c.name) : ' · hors CFCL'}${a.pv ? ' · ' + esc(a.pv) : ''}</span></button>`; }).join('') : '<div class="alnone">Aucune alerte avec ces filtres.</div>';
+  alRedraw();
+}
+function alMsg(t) { AL.msg = t; const e = $('#almsg'); if (e) e.innerHTML = t; }
+async function alFetch(url, quiet) {
+  const u = url || AL.url || 'alertes.json';
+  try { const r = await fetch(u, { cache: 'no-cache' }); if (!r.ok) throw new Error(r.status); const L = alParse(await r.text(), u); if (!L) throw new Error('format');
+    const n = alMerge(L); alMsg(n ? '<b>' + n + '</b> <span>nouvelle(s) alerte(s) ajoutée(s).</span>' : '<span>Aucune nouvelle alerte.</span>'); alBadge(); if (S.tab === 'alertes') renderAlertes(); return n;
+  } catch (e) { if (!quiet) alMsg('<span>Fichier de mises à jour introuvable ou illisible.</span> ' + esc(u)); return 0; }
+}
+function bindAlertes() {
+  AL.seen = AL.seen || 0; renderAlertes(); alMsg(AL.msg);
+  $('#alref').onclick = () => { AL.url = $('#alurl').value.trim(); alSave(); alMsg('<span>Recherche de mises à jour…</span>'); alFetch(AL.url || 'alertes.json'); };
+  $('#alurl').onchange = () => { AL.url = $('#alurl').value.trim(); alSave(); };
+  $('#alfile').onchange = async e => { let n = 0, bad = 0; for (const f of e.target.files) { const L = alParse(await f.text(), f.name); if (L) n += alMerge(L); else bad++; } e.target.value = ''; alMsg('<b>' + n + '</b> <span>alerte(s) ajoutée(s).</span>' + (bad ? ' <b>' + bad + '</b> <span>fichier(s) illisible(s).</span>' : '')); alBadge(); renderAlertes(); };
+  $('#almod').onclick = () => { const t = 'date,lon,lat,surface_ha,source,niveau,cfcl_id\n2026-01-01,25.0000,-2.0000,0.5,GLAD-S2,haute,\n'; saveFile('alertes-modele.csv', t); };
+  $('#alper').onchange = e => { AL.per = +e.target.value; renderAlertes(); };
+  $('#alsrc').onchange = e => { AL.src = e.target.value; renderAlertes(); };
+  $('#alcf').onchange = e => { AL.cf = e.target.value; renderAlertes(); const c = AL.cf && byId(AL.cf); if (c) flyTo(targetFor(c)); };
+  $('#alonly').onchange = e => { AL.only = e.target.checked; renderAlertes(); };
+  $('#alshow').onchange = e => { AL.show = e.target.checked; alSave(); alRedraw(); };
+  $('#allist').onclick = e => { const b = e.target.closest('.alit'); if (!b) return; const i = +b.dataset.i, a = AL.items[i]; AL.sel = { i }; const W = wrap.clientWidth || 600, H = wrap.clientHeight || 600; flyTo({ cx: a.x, cy: -a.y, dpp: Math.min(V.dpp, 0.02 * 1.5 / Math.min(W, H) * 20) }); alRedraw(); };
+  $('#alrank').onclick = e => { const b = e.target.closest('.alrk'); if (!b) return; AL.cf = b.dataset.cf; renderAlertes(); const c = byId(AL.cf); if (c) flyTo(targetFor(c)); };
+  const ch = $('#alchart'), tp = () => $('#altip');
+  ch.onpointermove = e => { const r = e.target.closest('.alb'), t = tp(); if (!r || !t) { if (t) t.hidden = true; return; } t.innerHTML = `<span>Semaine du</span><b>${alFmt(r.dataset.k)}</b><span>${r.dataset.n} alertes</span><span>${r.dataset.h} ha</span>`; t.hidden = false; const b = ch.getBoundingClientRect(); t.style.left = Math.min(b.width - 110, Math.max(0, e.clientX - b.left - 50)) + 'px'; };
+  ch.onpointerleave = () => { const t = tp(); if (t) t.hidden = true; };
+  AL.seen = Date.now(); alSave(); alBadge();
+}
+alLoad();
+
 function setTab(t) {
   S.tab = t; document.querySelectorAll('#tabs button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === t)));
   { const tl = document.querySelector('.timeline'), hd = document.getElementById('tlhold'); if (tl && hd && tl.parentNode !== hd) hd.appendChild(tl); }
@@ -1229,13 +1407,14 @@ function setTab(t) {
   else if (t === 'list') tabBody.innerHTML = listShell();
   else if (t === 'detail') tabBody.innerHTML = '<div id="detbody"></div>';
   else if (t === 'perte' || t === 'gain') tabBody.innerHTML = statsShell(t);
+  else if (t === 'alertes') tabBody.innerHTML = alertesShell();
   else if (t === 'compare') tabBody.innerHTML = compareShell();
   else if (t === 'fiche') tabBody.innerHTML = ficheShell();
   else if (t === 'couches') tabBody.innerHTML = layersShell();
   else if (t === 'symbo') tabBody.innerHTML = '<div id="symbox"></div>';
   else tabBody.innerHTML = dataShell();
   tabBody.scrollTop = 0; refreshPanel();
-  if (t === 'list') bindList(); if (t === 'compare') bindCompare(); if (t === 'data') bindData(); if (t === 'fiche') bindFiche(); if (t === 'couches') renderLayersTab(); if (t === 'symbo') renderSym(); if (t === 'perte' || t === 'gain') bindStats();
+  if (t === 'list') bindList(); if (t === 'compare') bindCompare(); if (t === 'data') bindData(); if (t === 'fiche') bindFiche(); if (t === 'couches') renderLayersTab(); if (t === 'symbo') renderSym(); if (t === 'perte' || t === 'gain') bindStats(); if (t === 'alertes') bindAlertes(); else alRedraw();
 }
 function refreshPanel() {
   if (S.tab === 'list') renderRows(); else if (S.tab === 'detail') renderDetail(); else if (S.tab === 'compare') renderCompare(); else if (S.tab === 'data') updateEmbed(); else if (S.tab === 'fiche') renderFicheList(); else if (S.tab === 'perte' || S.tab === 'gain') renderStats();
@@ -3150,7 +3329,7 @@ function renderCompare() {
 
 /* ---------- Démarrage ---------- */
 window.addEventListener('hashchange', () => { if (readHash()) { setTab(S.tab); const c = S.sel && byId(S.sel); flyTo(c ? targetFor(c) : fitAll(), 0); schedule(true); } });
-restore(); loadBases(); drawBase(); renderBm(); updateDemoUi(); recoverState().then(recoverBases).catch(() => {}).then(() => { updateDemoUi(); return loadLayers(); }).then(fetchProject);
+restore(); loadBases(); drawBase(); renderBm(); updateDemoUi(); recoverState().then(recoverBases).catch(() => {}).then(() => { updateDemoUi(); return loadLayers(); }).then(fetchProject).then(() => { alRematch(); return alFetch(null, true); }).then(() => { alBadge(); });
 const had = readHash();
 setTab(had && S.sel ? 'detail' : 'accueil');
 Object.assign(V, fitAll());
@@ -3390,6 +3569,10 @@ Object.assign(EN1, {
 Object.assign(EN1, {"Perte et gain du couvert forestier": "Forest cover loss and gain", "Couvert forestier restant": "Remaining forest cover", "Ensemble des CFCL": "All CFCLs", "Moyenne par CFCL": "Average per CFCL", "Ensemble": "All", "Cumulé": "Cumulative", "Annuel": "Annual", "Perte totale": "Total loss", "Gain total": "Total gain", "Bilan net": "Net balance", "Couvert en 2000": "Cover in 2000", "Couvert en 2025": "Cover in 2025", "Variation": "Change", "Perte cumulée": "Cumulative loss", "Perte annuelle": "Annual loss", "Couvert restant": "Remaining cover", "Part du couvert de 2000": "Share of the 2000 cover", "Réduire le graphique": "Collapse the chart", "{n} CFCL": "{n} CFCLs", "Le gain, fourni en total sans année, n'est pas déduit du couvert. Axe vertical tronqué.": "The gain, supplied as a total with no year, is not deducted from the cover. Vertical axis truncated.", "Axe vertical tronqué.": "Vertical axis truncated.", "Trait pointillé : perte moyenne par an.": "Dotted line: average loss per year.", "Le gain est un total sans année : il se compare à la perte cumulée.": "The gain is a total with no year: compare it with the cumulative loss.", "Gain cumulé et perte cumulée depuis 2001.": "Cumulative gain and cumulative loss since 2001.", "Courbe de perte et de gain": "Loss and gain curve", "Courbe du couvert forestier": "Forest cover curve"});
 Object.assign(EN1, {"Couvert forestier de 2000 non disponible": "2000 forest cover not available", "Les statistiques importées ne donnent pas la surface de forêt de départ : la colonne « foret_2000_ha » est identique à la perte totale de chaque CFCL. Importez le couvert de 2000 pour tracer la courbe.": "The imported statistics do not give the starting forest area: the “foret_2000_ha” column is identical to each CFCL's total loss. Import the 2000 cover to draw the curve.", "Voir la perte et le gain": "See loss and gain"});
 Object.assign(EN1, {"Rétablir":"Restore","Quitter les données de perte et de gain et revenir à la carte normale":"Leave the loss and gain data and return to the normal map"});
+Object.assign(EN1, {"Alertes":"Alerts","Alertes de déforestation":"Deforestation alerts","Aucune mise à jour reçue":"No update received","Hectares":"Hectares","CFCL touchées":"CFCL affected","Dernière alerte":"Latest alert","Mettre à jour":"Update","Actualiser":"Refresh","Importer un fichier":"Import a file","Modèle":"Template","Adresse du fichier de mises à jour (optionnel)":"Update file address (optional)","Comment les mises à jour arrivent":"How updates arrive","Filtres":"Filters","Période":"Period","7 jours":"7 days","30 jours":"30 days","90 jours":"90 days","12 mois":"12 months","Tout":"All","Source":"Source","Toutes":"All","Seulement dans les CFCL":"Only inside CFCL","Afficher les alertes sur la carte":"Show alerts on the map","Alertes par mois":"Alerts per month","CFCL les plus touchées":"Most affected CFCL","Dernières alertes":"Latest alerts","Toutes les CFCL":"All CFCL","Aucune alerte avec ces filtres.":"No alert with these filters.","Aucune alerte dans une CFCL sur cette période.":"No alert inside a CFCL for this period.","Aucune alerte pour le moment. Placez un fichier alertes.json à côté de index.html, ou importez un fichier.":"No alert yet. Place an alertes.json file next to index.html, or import a file.","Recherche de mises à jour…":"Looking for updates…","Aucune nouvelle alerte.":"No new alert."});
+Object.assign(EN1, {"Dernière semaine": "Last week", "Dernier mois": "Last month", "Dernier trimestre": "Last quarter", "Dernière année": "Last year", "Dernière mise à jour": "Last update", "nouvelle(s) alerte(s) ajoutée(s).": "new alert(s) added.", "alerte(s) ajoutée(s).": "alert(s) added.", "fichier(s) illisible(s).": "unreadable file(s).", "Fichier de mises à jour introuvable ou illisible.": "Update file not found or unreadable."});
+Object.assign(EN1, {"À chaque ouverture, la plateforme lit le fichier <b>alertes.json</b> placé à côté de <b>index.html</b> (ou l'adresse indiquée ci-dessus) et ajoute les nouvelles alertes. Vous pouvez aussi importer un fichier CSV, JSON ou GeoJSON (colonnes : date, lon, lat, surface_ha, source, niveau, cfcl_id). Les alertes sont rattachées à la CFCL qui les contient.": "On each opening, the platform reads the alertes.json file placed next to index.html (or the address given above) and adds new alerts. You can also import a CSV, JSON or GeoJSON file (columns: date, lon, lat, surface_ha, source, niveau, cfcl_id). Alerts are linked to the CFCL that contains them."});
+Object.assign(EN1, {"Cette semaine": "This week", "4 dernières semaines": "Last 4 weeks", "12 dernières semaines": "Last 12 weeks", "Alertes hebdomadaires de déforestation": "Weekly deforestation alerts", "Alertes par semaine": "Alerts per week", "Semaine du": "Week of"});
 (function () {
   const NUM = /\d+(?:[  ]\d{3})*(?:,\d+)?/g;
   const D = EN1;
