@@ -8,10 +8,10 @@ CLE = os.environ.get("GFW_API_KEY", "").strip()
 if not CLE:
     sys.exit("GFW_API_KEY manquant (clé secrète GitHub).")
 
-JOURS = int(os.environ.get("JOURS", "14"))       # fenêtre interrogée à chaque passage
-GARDER = 200                                      # jours conservés dans alertes.json
+JOURS = int(os.environ.get("JOURS", "14"))
+GARDER = 200
 URL = "https://data-api.globalforestwatch.org/dataset/gfw_integrated_alerts/latest/query/json"
-HA_PIXEL = 0.01                                   # ~10 m x 10 m
+HA_PIXEL = 0.01
 
 html = open("index.html", encoding="utf-8").read()
 m = re.search(r'<script type="application/json" id="obs-projet">(.*?)</script>', html, re.S)
