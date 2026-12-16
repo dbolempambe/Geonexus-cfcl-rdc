@@ -58,7 +58,7 @@ cfcl = lire_cfcl()
 print(f"📦 {len(cfcl)} CFCL trouvés", flush=True)
 
 # ============================================================
-# 3. REQUÊTE À L'API GFW (SANS EN-TÊTE Origin)
+# 3. REQUÊTE À L'API GFW (AVEC Origin: localhost)
 # ============================================================
 depuis = (date.today() - timedelta(days=JOURS)).isoformat()
 sql = (
@@ -70,8 +70,8 @@ def requete(geom):
     corps = json.dumps({"sql": sql, "geometry": geom}).encode()
     req = urllib.request.Request(URL, corps, {
         "Content-Type": "application/json",
-        "x-api-key": CLE
-        # ⚠️ Pas d'en-tête "Origin" ici : il cause un 403 en GitHub Actions
+        "x-api-key": CLE,
+        "Origin": "localhost"   # ← Valeur requise pour les appels serveur (GitHub Actions)
     })
     with urllib.request.urlopen(req, timeout=60) as r:
         return json.loads(r.read()).get("data", [])
