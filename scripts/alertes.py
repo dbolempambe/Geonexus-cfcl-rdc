@@ -18,7 +18,6 @@ JOURS = int(os.environ.get("JOURS", "14"))       # fenêtre interrogée à chaqu
 GARDER = 200                                      # jours conservés dans alertes.json
 URL = "https://data-api.globalforestwatch.org/dataset/gfw_integrated_alerts/latest/query/json"
 HA_PIXEL = 0.01                                   # ~10 m x 10 m
-ORIGIN = "https://dbolempambe.github.io"
 
 # ============================================================
 # 1. CLÉ API
@@ -37,7 +36,6 @@ print("=" * 60, flush=True)
 # 2. LECTURE DES CFCL DEPUIS index.html
 # ============================================================
 def lire_cfcl():
-    """Extrait la liste des CFCL depuis index.html."""
     html = open("index.html", encoding="utf-8").read()
     m = re.search(r'<script type="application/json" id="obs-projet">(.*?)</script>', html, re.S)
     if not m:
@@ -60,7 +58,7 @@ cfcl = lire_cfcl()
 print(f"📦 {len(cfcl)} CFCL trouvés", flush=True)
 
 # ============================================================
-# 3. REQUÊTE À L'API GFW
+# 3. REQUÊTE À L'API GFW (SANS EN-TÊTE Origin)
 # ============================================================
 depuis = (date.today() - timedelta(days=JOURS)).isoformat()
 sql = (
@@ -72,8 +70,8 @@ def requete(geom):
     corps = json.dumps({"sql": sql, "geometry": geom}).encode()
     req = urllib.request.Request(URL, corps, {
         "Content-Type": "application/json",
-        "x-api-key": CLE,
-        "Origin": ORIGIN
+        "x-api-key": CLE
+        # ⚠️ Pas d'en-tête "Origin" ici : il cause un 403 en GitHub Actions
     })
     with urllib.request.urlopen(req, timeout=60) as r:
         return json.loads(r.read()).get("data", [])
