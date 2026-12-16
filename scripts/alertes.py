@@ -76,7 +76,10 @@ def requete(geom):
     req = urllib.request.Request(URL, corps, {
         "Content-Type": "application/json",
         "x-api-key": CLE,
-        "Origin": ORIGIN
+        "Origin": ORIGIN,
+        "Referer": ORIGIN + "/",
+        "Accept": "application/json",
+        "User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36"
     })
     try:
         with urllib.request.urlopen(req, timeout=60) as r:
