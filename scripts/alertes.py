@@ -19,7 +19,9 @@ JOURS = int(os.environ.get("JOURS", "14"))       # fenêtre interrogée à chaqu
 GARDER = 200                                      # jours conservés dans alertes.json
 URL = "https://data-api.globalforestwatch.org/dataset/gfw_integrated_alerts/latest/query/json"
 HA_PIXEL = 0.01                                   # ~10 m x 10 m
-ORIGIN = os.environ.get("GFW_ORIGIN", "localhost").strip()   # doit figurer dans les domaines de la clé API
+# GFW compare l'en-tête Origin aux domaines de la clé : on essaie plusieurs formes jusqu'à ce que l'une soit acceptée
+ORIGINES = [o for o in [os.environ.get("GFW_ORIGIN", "").strip(), "http://localhost", "https://dbolempambe.github.io", "localhost", "https://localhost"] if o]
+ORIGIN = ORIGINES[0]
 
 # ============================================================
 # 1. CLÉ API
@@ -32,7 +34,7 @@ print("=" * 60, flush=True)
 print(f"🔑 Clé API : {CLE[:8]}...{CLE[-4:]} (longueur={len(CLE)})", flush=True)
 print(f"📅 Date : {date.today().isoformat()}", flush=True)
 print(f"🔎 Fenêtre : {JOURS} jours", flush=True)
-print(f"🌐 Origin : {ORIGIN}", flush=True)
+print(f"🌐 Origines à tester : {ORIGINES}", flush=True)
 print("=" * 60, flush=True)
 
 # ============================================================
@@ -61,7 +63,7 @@ cfcl = lire_cfcl()
 print(f"📦 {len(cfcl)} CFCL trouvés", flush=True)
 
 # ============================================================
-# 3. REQUÊTE À L'API GFW (AVEC Origin: localhost)
+# 3. REQUÊTE À L'API GFW
 # ============================================================
 depuis = (date.today() - timedelta(days=JOURS)).isoformat()
 sql = (
@@ -88,21 +90,28 @@ def requete(geom):
 
 # Test préalable sur une seule CFCL : on s'arrête tout de suite si la clé est refusée
 def test_cle():
+    global ORIGIN
     if not cfcl:
         return
     c = cfcl[0]
     polys = [[[[round(x, 5), round(y, 5)] for x, y in a] for a in p] for p in c["polys"]]
-    try:
-        requete({"type": "MultiPolygon", "coordinates": polys})
-        print("✅ Clé acceptée par GFW", flush=True)
-    except RuntimeError as e:
-        msg = str(e)
-        if "HTTP 401" in msg or "HTTP 403" in msg:
-            sys.exit(f"❌ Clé refusée par GFW ({msg}).\n"
-                     f"   Vérifiez que la clé est valide et que le domaine « {ORIGIN} » figure dans ses domaines autorisés.\n"
-                     "   Sinon créez une nouvelle clé avec domains = [\"localhost\", \"dbolempambe.github.io\"] "
-                     "et mettez-la dans le secret GFW_API_KEY.")
-        print(f"⚠️ Test préalable en erreur ({msg[:150]}), on continue.", flush=True)
+    dernier = ""
+    for o in ORIGINES:
+        ORIGIN = o
+        try:
+            requete({"type": "MultiPolygon", "coordinates": polys})
+            print(f"✅ Clé acceptée par GFW avec Origin = {o}", flush=True)
+            return
+        except RuntimeError as e:
+            dernier = str(e)
+            print(f"⚠️ Origin {o} refusé : {dernier[:140]}", flush=True)
+            if "HTTP 401" not in dernier and "HTTP 403" not in dernier:
+                print("   (erreur autre que clé : on continue)", flush=True)
+                return
+    sys.exit("❌ Clé refusée par GFW avec toutes les formes d'Origin testées.\n"
+             f"   Dernière réponse : {dernier}\n"
+             "   Créez une nouvelle clé avec domains = [\"localhost\", \"dbolempambe.github.io\"] "
+             "(sans http://, sans port) et mettez-la dans le secret GFW_API_KEY.")
 
 test_cle()
 
