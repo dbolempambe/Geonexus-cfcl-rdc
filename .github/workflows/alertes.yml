@@ -1,83 +1,27 @@
-#!/usr/bin/env python3
-"""Met a jour alertes.json avec les alertes integrees GFW (GLAD-L, GLAD-S2, RADD)
-pour chaque CFCL de index.html. Cle lue dans la variable d'environnement GFW_API_KEY."""
-import json, os, re, sys, time, urllib.request
-from datetime import date, timedelta
-
-KEY = os.environ.get("GFW_API_KEY", "").strip()
-if not KEY:
-    sys.exit("GFW_API_KEY manquante (secret GitHub).")
-JOURS = int(os.environ.get("JOURS", "14"))      # fenetre interrogee a chaque passage
-GARDER = 200                                     # jours conserves dans alertes.json
-URL = "https://data-api.globalforestwatch.org/dataset/gfw_integrated_alerts/latest/query/json"
-HA_PIXEL = 0.01                                  # ~10 m x 10 m
-
-html = open("index.html", encoding="utf-8").read()
-m = re.search(r'<script type="application/json" id="obs-projet">(.*?)</script>', html, re.S)
-if not m:
-    sys.exit("Donnees CFCL introuvables dans index.html")
-P = json.loads(m.group(1))
-
-def trouver(o):
-    if isinstance(o, list) and o and isinstance(o[0], dict) and "polys" in o[0]:
-        return o
-    if isinstance(o, dict):
-        for v in o.values():
-            r = trouver(v)
-            if r:
-                return r
-cfcl = trouver(P) or []
-print(len(cfcl), "CFCL")
-
-depuis = (date.today() - timedelta(days=JOURS)).isoformat()
-sql = ("SELECT latitude, longitude, gfw_integrated_alerts__date, gfw_integrated_alerts__confidence "
-       f"FROM results WHERE gfw_integrated_alerts__date >= '{depuis}'")
-
-def requete(geom):
-    corps = json.dumps({"sql": sql, "geometry": geom}).encode()
-    req = urllib.request.Request(URL, corps, {"Content-Type": "application/json", "x-api-key": KEY,
-                                              "Origin": "https://dbolempambe.github.io"})
-    with urllib.request.urlopen(req, timeout=60) as r:
-        return json.loads(r.read()).get("data", [])
-
-nouv = {}
-erreurs = 0
-from concurrent.futures import ThreadPoolExecutor
-
-def traiter(c):
-    polys = [[[[round(x, 5), round(y, 5)] for x, y in ring] for ring in poly] for poly in c["polys"]]
-    geom = {"type": "MultiPolygon", "coordinates": polys}
-    for essai in range(2):
-        try:
-            return c, requete(geom)
-        except Exception as e:
-            print("  essai", essai + 1, c["id"], str(e)[:120], flush=True); time.sleep(3)
-    return c, None
-
-with ThreadPoolExecutor(max_workers=6) as ex:
-    for c, data in ex.map(traiter, cfcl):
-        if data is None:
-            erreurs += 1; continue
-        for d in data:
-            j = str(d["gfw_integrated_alerts__date"])[:10]
-            lon, lat = round(d["longitude"], 3), round(d["latitude"], 3)
-            niv = "haute" if str(d.get("gfw_integrated_alerts__confidence", "")).lower() in ("high", "highest") else "normale"
-            k = (j, lon, lat, c["id"])
-            o = nouv.setdefault(k, {"date": j, "lon": lon, "lat": lat, "surface_ha": 0.0, "source": "GFW (GLAD/RADD)", "niveau": niv, "cfcl_id": c["id"]})
-            o["surface_ha"] = round(o["surface_ha"] + HA_PIXEL, 3)
-            if niv == "haute": o["niveau"] = "haute"
-        print(c["id"], len(data), "pixels", flush=True)
-
-ancien = []
-if os.path.exists("alertes.json"):
-    try: ancien = json.load(open("alertes.json", encoding="utf-8")).get("alertes", [])
-    except Exception: pass
-limite = (date.today() - timedelta(days=GARDER)).isoformat()
-fusion = {(a["date"], round(a["lon"], 3), round(a["lat"], 3), a.get("cfcl_id", "")): a for a in ancien if a["date"] >= limite}
-for k, a in nouv.items():
-    fusion[k] = a
-out = {"maj": date.today().isoformat(), "alertes": sorted(fusion.values(), key=lambda a: a["date"])}
-json.dump(out, open("alertes.json", "w", encoding="utf-8"), ensure_ascii=False)
-print(len(out["alertes"]), "alertes ecrites,", erreurs, "CFCL en erreur")
-if erreurs == len(cfcl) and cfcl:
-    sys.exit("Aucune requete n'a abouti : verifiez la cle GFW.")
+name: Mise à jour hebdomadaire des alertes GFW
+on:
+  schedule:
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  maj:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Récupérer les alertes GFW
+        env:
+          GFW_API_KEY: ${{ secrets.GFW_API_KEY }}
+        run: python -u scripts/maj_alertes.py
+      - name: Enregistrer alertes.json
+        run: |
+          git config user.name "alertes-bot"
+          git config user.email "alertes-bot@users.noreply.github.com"
+          git add alertes.json
+          git diff --cached --quiet || git commit -m "Alertes GFW de la semaine"
+          git push
