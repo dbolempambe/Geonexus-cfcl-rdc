@@ -18,6 +18,7 @@ JOURS = int(os.environ.get("JOURS", "14"))       # fenêtre interrogée à chaqu
 GARDER = 200                                      # jours conservés dans alertes.json
 URL = "https://data-api.globalforestwatch.org/dataset/gfw_integrated_alerts/latest/query/json"
 HA_PIXEL = 0.01                                   # ~10 m x 10 m
+ORIGIN = "localhost"                              # Domaine autorisé sur la clé API
 
 # ============================================================
 # 1. CLÉ API
@@ -30,6 +31,7 @@ print("=" * 60, flush=True)
 print(f"🔑 Clé API : {CLE[:8]}...{CLE[-4:]} (longueur={len(CLE)})", flush=True)
 print(f"📅 Date : {date.today().isoformat()}", flush=True)
 print(f"🔎 Fenêtre : {JOURS} jours", flush=True)
+print(f"🌐 Origin : {ORIGIN}", flush=True)
 print("=" * 60, flush=True)
 
 # ============================================================
@@ -71,7 +73,7 @@ def requete(geom):
     req = urllib.request.Request(URL, corps, {
         "Content-Type": "application/json",
         "x-api-key": CLE,
-        "Origin": "localhost"   # ← Valeur requise pour les appels serveur (GitHub Actions)
+        "Origin": ORIGIN
     })
     with urllib.request.urlopen(req, timeout=60) as r:
         return json.loads(r.read()).get("data", [])
