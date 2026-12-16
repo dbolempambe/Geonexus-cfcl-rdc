@@ -4,15 +4,21 @@ import json, os, re, sys, time, urllib.request
 from datetime import date, timedelta
 from concurrent.futures import ThreadPoolExecutor
 
+# --- 1. LECTURE DE LA CLÉ ---
 CLE = os.environ.get("GFW_API_KEY", "").strip()
 if not CLE:
     sys.exit("GFW_API_KEY manquant (clé secrète GitHub).")
 
-JOURS = int(os.environ.get("JOURS", "14"))
-GARDER = 200
-URL = "https://data-api.globalforestwatch.org/dataset/gfw_integrated_alerts/latest/query/json"
-HA_PIXEL = 0.01
+# Diagnostic : affiche les 8 premiers caractères de la clé dans les logs
+print("Clé lue (8 premiers caractères) :", CLE[:8], "...", flush=True)
+print("Longueur de la clé :", len(CLE), flush=True)
 
+JOURS = int(os.environ.get("JOURS", "14"))       # fenêtre interrogée à chaque passage
+GARDER = 200                                      # jours conservés dans alertes.json
+URL = "https://data-api.globalforestwatch.org/dataset/gfw_integrated_alerts/latest/query/json"
+HA_PIXEL = 0.01                                   # ~10 m x 10 m
+
+# --- 2. LECTURE DES CFCL DEPUIS index.html ---
 html = open("index.html", encoding="utf-8").read()
 m = re.search(r'<script type="application/json" id="obs-projet">(.*?)</script>', html, re.S)
 if not m:
@@ -36,6 +42,7 @@ depuis = (date.today() - timedelta(days=JOURS)).isoformat()
 sql = ("SELECT latitude, longitude, gfw_integrated_alerts__date, gfw_integrated_alerts__confidence "
        f"FROM results WHERE gfw_integrated_alerts__date >= '{depuis}'")
 
+# --- 3. REQUÊTE À L'API GFW ---
 def requete(geom):
     corps = json.dumps({"sql": sql, "geometry": geom}).encode()
     req = urllib.request.Request(URL, corps, {
@@ -57,6 +64,7 @@ def traiter(c):
             time.sleep(3)
     return c, None
 
+# --- 4. TRAITEMENT PARALLÈLE ---
 nouveau = {}
 erreurs = 0
 
@@ -79,6 +87,7 @@ with ThreadPoolExecutor(max_workers=6) as ex:
                 o["niveau"] = "haute"
         print(c["id"], len(data), "pixels", flush=True)
 
+# --- 5. FUSION AVEC LES ANCIENNES ALERTES ---
 ancien = []
 if os.path.exists("alertes.json"):
     try:
