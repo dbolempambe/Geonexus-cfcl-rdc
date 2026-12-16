@@ -8,6 +8,7 @@ import re
 import sys
 import time
 import urllib.request
+import urllib.error
 from datetime import date, timedelta
 from concurrent.futures import ThreadPoolExecutor
 
@@ -18,7 +19,7 @@ JOURS = int(os.environ.get("JOURS", "14"))       # fenêtre interrogée à chaqu
 GARDER = 200                                      # jours conservés dans alertes.json
 URL = "https://data-api.globalforestwatch.org/dataset/gfw_integrated_alerts/latest/query/json"
 HA_PIXEL = 0.01                                   # ~10 m x 10 m
-ORIGIN = "localhost"                              # Domaine autorisé sur la clé API
+ORIGIN = os.environ.get("GFW_ORIGIN", "localhost").strip()   # doit figurer dans les domaines de la clé API
 
 # ============================================================
 # 1. CLÉ API
@@ -75,8 +76,35 @@ def requete(geom):
         "x-api-key": CLE,
         "Origin": ORIGIN
     })
-    with urllib.request.urlopen(req, timeout=60) as r:
-        return json.loads(r.read()).get("data", [])
+    try:
+        with urllib.request.urlopen(req, timeout=60) as r:
+            return json.loads(r.read()).get("data", [])
+    except urllib.error.HTTPError as e:
+        try:
+            detail = e.read().decode("utf-8", "replace")[:300]
+        except Exception:
+            detail = ""
+        raise RuntimeError(f"HTTP {e.code} {e.reason} {detail}") from None
+
+# Test préalable sur une seule CFCL : on s'arrête tout de suite si la clé est refusée
+def test_cle():
+    if not cfcl:
+        return
+    c = cfcl[0]
+    polys = [[[[round(x, 5), round(y, 5)] for x, y in a] for a in p] for p in c["polys"]]
+    try:
+        requete({"type": "MultiPolygon", "coordinates": polys})
+        print("✅ Clé acceptée par GFW", flush=True)
+    except RuntimeError as e:
+        msg = str(e)
+        if "HTTP 401" in msg or "HTTP 403" in msg:
+            sys.exit(f"❌ Clé refusée par GFW ({msg}).\n"
+                     f"   Vérifiez que la clé est valide et que le domaine « {ORIGIN} » figure dans ses domaines autorisés.\n"
+                     "   Sinon créez une nouvelle clé avec domains = [\"localhost\", \"dbolempambe.github.io\"] "
+                     "et mettez-la dans le secret GFW_API_KEY.")
+        print(f"⚠️ Test préalable en erreur ({msg[:150]}), on continue.", flush=True)
+
+test_cle()
 
 def traiter(c):
     polys = [[[[round(x, 5), round(y, 5)] for x, y in anneau] for anneau in poly] for poly in c["polys"]]
