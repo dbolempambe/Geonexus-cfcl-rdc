@@ -1328,7 +1328,8 @@ function alertesShell() {
   <div class="alhead"><div><div class="alt">Alertes hebdomadaires de déforestation</div><div class="als" id="alsub"></div></div></div>
   <div class="alkp" id="alkp"></div>
   <div class="alcard"><div class="alh">Mettre à jour</div>
-    <div class="alrow"><button class="btn pri" type="button" id="alref">Actualiser</button><label class="btn" for="alfile" style="cursor:pointer">Importer un fichier</label><input type="file" id="alfile" accept=".csv,.json,.geojson,application/json,text/csv" multiple hidden><button class="btn" type="button" id="almod">Modèle</button></div>
+    <label class="f" for="algk">Clé GFW (reste dans ce navigateur)</label><input type="password" id="algk" autocomplete="off" placeholder="Collez votre clé GFW" value="${esc(gfwKey())}"><div class="alrow" style="margin-top:8px"><button class="btn pri" type="button" id="algf">Actualiser depuis GFW</button></div>
+    <div class="alrow"><button class="btn" type="button" id="alref">Actualiser</button><label class="btn" for="alfile" style="cursor:pointer">Importer un fichier</label><input type="file" id="alfile" accept=".csv,.json,.geojson,application/json,text/csv" multiple hidden><button class="btn" type="button" id="almod">Modèle</button></div>
     <label class="f" for="alurl">Adresse du fichier de mises à jour (optionnel)</label>
     <input type="url" id="alurl" placeholder="alertes.json ou https://…/alertes.json" value="${esc(AL.url)}">
     <div class="alnote" id="almsg" aria-live="polite"></div>
@@ -1380,6 +1381,8 @@ async function alFetch(url, quiet) {
 }
 function bindAlertes() {
   AL.seen = AL.seen || 0; renderAlertes(); alMsg(AL.msg);
+  $('#algk').onchange = e => { try { localStorage.setItem(GFW_KEY, e.target.value.trim()); } catch (_) {} };
+  $('#algf').onclick = () => { try { localStorage.setItem(GFW_KEY, $('#algk').value.trim()); } catch (_) {} alGfw(false); };
   $('#alref').onclick = () => { AL.url = $('#alurl').value.trim(); alSave(); alMsg('<span>Recherche de mises à jour…</span>'); alFetch(AL.url || 'alertes.json'); };
   $('#alurl').onchange = () => { AL.url = $('#alurl').value.trim(); alSave(); };
   $('#alfile').onchange = async e => { let n = 0, bad = 0; for (const f of e.target.files) { const L = alParse(await f.text(), f.name); if (L) n += alMerge(L); else bad++; } e.target.value = ''; alMsg('<b>' + n + '</b> <span>alerte(s) ajoutée(s).</span>' + (bad ? ' <b>' + bad + '</b> <span>fichier(s) illisible(s).</span>' : '')); alBadge(); renderAlertes(); };
@@ -1396,6 +1399,45 @@ function bindAlertes() {
   ch.onpointerleave = () => { const t = tp(); if (t) t.hidden = true; };
   AL.seen = Date.now(); alSave(); alBadge();
 }
+
+/* --- Connexion directe à GFW depuis le navigateur (hebdomadaire) --- */
+const GFW_URL = 'https://data-api.globalforestwatch.org/dataset/gfw_integrated_alerts/latest/query/json', GFW_KEY = 'obs-gfw-key', GFW_LAST = 'obs-gfw-last';
+let GFWBUSY = false;
+function gfwKey() { try { return (localStorage.getItem(GFW_KEY) || '').trim(); } catch (_) { return ''; } }
+async function alGfw(auto) {
+  if (GFWBUSY) return; const key = gfwKey();
+  if (!key) { if (!auto) alMsg('<span>Collez d\'abord votre clé GFW.</span>'); return; }
+  const L = all().filter(c => !c.demo && c.polys && c.polys.length); if (!L.length) { if (!auto) alMsg('<span>Aucune CFCL à interroger.</span>'); return; }
+  GFWBUSY = true; const since = new Date(Date.now() - 14 * 864e5).toISOString().slice(0, 10);
+  const sql = "SELECT latitude, longitude, gfw_integrated_alerts__date, gfw_integrated_alerts__confidence FROM results WHERE gfw_integrated_alerts__date >= '" + since + "'";
+  let done = 0, err = 0, fatal = '', added = 0; const q = L.slice();
+  const btn = () => $('#algf'); if (btn()) btn().disabled = true;
+  const show = () => alMsg('<span>Interrogation de GFW…</span> <b>' + done + '/' + L.length + '</b>');
+  const one = async c => {
+    const geom = { type: 'MultiPolygon', coordinates: c.polys.map(p => p.map(r => r.map(x => [+x[0].toFixed(5), +x[1].toFixed(5)]))) };
+    let rows = null;
+    for (let t = 0; t < 2 && rows === null && !fatal; t++) {
+      try {
+        const r = await fetch(GFW_URL, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-api-key': key }, body: JSON.stringify({ sql, geometry: geom }) });
+        if (r.status === 401 || r.status === 403) { fatal = 'refus ' + r.status; break; }
+        if (!r.ok) throw new Error(r.status); rows = (await r.json()).data || [];
+      } catch (e) { if (!fatal) await new Promise(k => setTimeout(k, 1500)); if (String(e).indexOf('Failed to fetch') >= 0 && !fatal && t === 1 && done === 0) fatal = 'reseau'; }
+    }
+    done++; if (rows === null) { err++; return; }
+    const m = new Map();
+    rows.forEach(d => { const dt = String(d.gfw_integrated_alerts__date).slice(0, 10), x = +(+d.longitude).toFixed(3), y = +(+d.latitude).toFixed(3), k = dt + '|' + x + '|' + y; let o = m.get(k); if (!o) { o = { d: dt, x, y, ha: 0, src: 'GFW (GLAD/RADD)', lv: 'normale', cf: c.id, pv: '' }; m.set(k, o); } o.ha = +(o.ha + 0.01).toFixed(3); if (/high/i.test(String(d.gfw_integrated_alerts__confidence))) o.lv = 'haute'; });
+    if (m.size) added += alMerge([...m.values()]); show();
+  };
+  show();
+  const worker = async () => { while (q.length && !fatal) await one(q.shift()); };
+  await Promise.all([worker(), worker(), worker(), worker()]);
+  GFWBUSY = false; if (btn()) btn().disabled = false;
+  if (fatal) { alMsg(fatal === 'reseau' ? '<span>GFW est injoignable depuis ce navigateur (réseau ou autorisation du domaine).</span>' : '<span>Clé refusée par GFW. Utilisez une clé créée avec le domaine dbolempambe.github.io.</span>'); return; }
+  try { localStorage.setItem(GFW_LAST, String(Date.now())); } catch (_) {}
+  alMsg('<span>Mise à jour GFW terminée.</span> <b>' + added + '</b> <span>nouvelle(s) alerte(s).</span>' + (err ? ' <b>' + err + '</b> <span>CFCL en erreur.</span>' : ''));
+  alBadge(); if (S.tab === 'alertes') renderAlertes();
+}
+function gfwAuto() { try { if (gfwKey() && Date.now() - (+localStorage.getItem(GFW_LAST) || 0) > 7 * 864e5) alGfw(true); } catch (_) {} }
 alLoad();
 
 function setTab(t) {
@@ -3329,7 +3371,7 @@ function renderCompare() {
 
 /* ---------- Démarrage ---------- */
 window.addEventListener('hashchange', () => { if (readHash()) { setTab(S.tab); const c = S.sel && byId(S.sel); flyTo(c ? targetFor(c) : fitAll(), 0); schedule(true); } });
-restore(); loadBases(); drawBase(); renderBm(); updateDemoUi(); recoverState().then(recoverBases).catch(() => {}).then(() => { updateDemoUi(); return loadLayers(); }).then(fetchProject).then(() => { alRematch(); return alFetch(null, true); }).then(() => { alBadge(); });
+restore(); loadBases(); drawBase(); renderBm(); updateDemoUi(); recoverState().then(recoverBases).catch(() => {}).then(() => { updateDemoUi(); return loadLayers(); }).then(fetchProject).then(() => { alRematch(); return alFetch(null, true); }).then(() => { alBadge(); gfwAuto(); });
 const had = readHash();
 setTab(had && S.sel ? 'detail' : 'accueil');
 Object.assign(V, fitAll());
@@ -3573,6 +3615,7 @@ Object.assign(EN1, {"Alertes":"Alerts","Alertes de déforestation":"Deforestatio
 Object.assign(EN1, {"Dernière semaine": "Last week", "Dernier mois": "Last month", "Dernier trimestre": "Last quarter", "Dernière année": "Last year", "Dernière mise à jour": "Last update", "nouvelle(s) alerte(s) ajoutée(s).": "new alert(s) added.", "alerte(s) ajoutée(s).": "alert(s) added.", "fichier(s) illisible(s).": "unreadable file(s).", "Fichier de mises à jour introuvable ou illisible.": "Update file not found or unreadable."});
 Object.assign(EN1, {"À chaque ouverture, la plateforme lit le fichier <b>alertes.json</b> placé à côté de <b>index.html</b> (ou l'adresse indiquée ci-dessus) et ajoute les nouvelles alertes. Vous pouvez aussi importer un fichier CSV, JSON ou GeoJSON (colonnes : date, lon, lat, surface_ha, source, niveau, cfcl_id). Les alertes sont rattachées à la CFCL qui les contient.": "On each opening, the platform reads the alertes.json file placed next to index.html (or the address given above) and adds new alerts. You can also import a CSV, JSON or GeoJSON file (columns: date, lon, lat, surface_ha, source, niveau, cfcl_id). Alerts are linked to the CFCL that contains them."});
 Object.assign(EN1, {"Cette semaine": "This week", "4 dernières semaines": "Last 4 weeks", "12 dernières semaines": "Last 12 weeks", "Alertes hebdomadaires de déforestation": "Weekly deforestation alerts", "Alertes par semaine": "Alerts per week", "Semaine du": "Week of"});
+Object.assign(EN1, {"Clé GFW (reste dans ce navigateur)": "GFW key (stays in this browser)", "Actualiser depuis GFW": "Refresh from GFW", "Interrogation de GFW…": "Querying GFW…", "Mise à jour GFW terminée.": "GFW update complete.", "nouvelle(s) alerte(s).": "new alert(s).", "CFCL en erreur.": "CFCL in error.", "Collez d'abord votre clé GFW.": "Paste your GFW key first.", "Aucune CFCL à interroger.": "No CFCL to query.", "Clé refusée par GFW. Utilisez une clé créée avec le domaine dbolempambe.github.io.": "Key refused by GFW. Use a key created with the domain dbolempambe.github.io.", "GFW est injoignable depuis ce navigateur (réseau ou autorisation du domaine).": "GFW is unreachable from this browser (network or domain authorization)."});
 (function () {
   const NUM = /\d+(?:[  ]\d{3})*(?:,\d+)?/g;
   const D = EN1;
