@@ -314,6 +314,77 @@ ul.src li{margin:3px 0}
 .alm{font-size:13px}.alsb{font-size:11px;color:var(--muted)}
 .alp{fill:#e8a317;fill-opacity:.8;stroke:#fff;stroke-width:1;vector-effect:non-scaling-stroke;pointer-events:none}.alp.hi{fill:var(--loss)}
 .alsel{fill:none;stroke:var(--loss);stroke-width:2.5;vector-effect:non-scaling-stroke;pointer-events:none}
+/* ---------- Fonds par onglet : dégradés + courbes de niveau + cartes en verre ---------- */
+#app{--tint:#17694a;--tint2:#2f9d73}
+#app[data-t="list"]{--tint:#17694a;--tint2:#6fb84a}
+#app[data-t="detail"]{--tint:#0f7f80;--tint2:#2fb39a}
+#app[data-t="perte"]{--tint:#c63d2a;--tint2:#e8993a}
+#app[data-t="gain"]{--tint:#2879b8;--tint2:#2fb6c9}
+#app[data-t="alertes"]{--tint:#d9822b;--tint2:#c63d2a}
+#app[data-t="compare"]{--tint:#5b57b8;--tint2:#2879b8}
+#app[data-t="fiche"]{--tint:#8a7a2c;--tint2:#4f8a3c}
+#app[data-t="couches"]{--tint:#1c7f9a;--tint2:#2b8a5a}
+#app[data-t="symbo"]{--tint:#a0407f;--tint2:#d9822b}
+#app[data-t="data"]{--tint:#3f6b7a;--tint2:#17694a}
+.tabbody{position:relative;background-color:var(--bg);
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='320' viewBox='0 0 320 320' fill='none' stroke='%232f8f66' stroke-opacity='.10' stroke-width='1.2'%3E%3Cpath d='M-10 60C40 20 90 90 150 55S260 20 330 70'/%3E%3Cpath d='M-10 100C45 62 95 130 152 97S262 64 330 112'/%3E%3Cpath d='M-10 140C50 104 100 170 154 139S264 108 330 154'/%3E%3Cpath d='M-10 200C40 170 110 235 170 200S270 170 330 214'/%3E%3Cpath d='M-10 245C48 215 112 278 172 246S272 218 330 258'/%3E%3Cpath d='M-10 290C52 262 116 320 174 292S274 266 330 302'/%3E%3C/svg%3E"),
+    radial-gradient(520px 320px at 100% 0%,color-mix(in srgb,var(--tint2) 26%,transparent),transparent 70%),
+    radial-gradient(460px 360px at 0% 100%,color-mix(in srgb,var(--tint) 22%,transparent),transparent 70%),
+    linear-gradient(165deg,color-mix(in srgb,var(--tint) 14%,var(--bg)),color-mix(in srgb,var(--tint2) 9%,var(--bg)));
+  background-size:320px 320px,auto,auto,auto;background-attachment:local,scroll,scroll,scroll}
+.tabbody .card,.tabbody .stcard,.tabbody .alcard,.tabbody .alk,.tabbody .note,.tabbody .row:hover{
+  background:color-mix(in srgb,var(--surface) 84%,transparent);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+  border-color:color-mix(in srgb,var(--tint) 22%,var(--line));box-shadow:0 1px 2px rgba(18,32,26,.05),0 8px 22px -12px color-mix(in srgb,var(--tint) 45%,transparent)}
+.tabbody .card,.tabbody .stcard,.tabbody .alcard{border-radius:14px;border-top:3px solid color-mix(in srgb,var(--tint) 70%,transparent)}
+.tabbody h3,.tabbody .alh,.tabbody .sec{color:color-mix(in srgb,var(--tint) 72%,var(--fg))}
+.tabbody .alt{background:linear-gradient(90deg,var(--tint),var(--tint2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.tabs{background:color-mix(in srgb,var(--tint) 8%,var(--surface2))}
+.tabs button[aria-selected="true"]{border-bottom-color:var(--tint);color:color-mix(in srgb,var(--tint) 80%,var(--fg));background:color-mix(in srgb,var(--tint) 7%,var(--surface))}
+#app[data-t="accueil"] .tabbody,#app[data-t="info"] .tabbody{background-image:none}
+/* ---------- Lisibilité, mise en page, onglets, graphiques ---------- */
+:root{--muted:#3f5249}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--muted:#b6c8bd}}
+:root[data-theme="dark"]{--muted:#b6c8bd}
+body{font-size:15px;line-height:1.55}
+.tabbody{font-size:15px;line-height:1.6;padding:16px}
+.tabbody p,.tabbody .note,.tabbody .sub,.tabbody .stcard p,.tabbody .inf p,.tabbody .inf li,.tabbody .aldet p,.tabbody .card p{text-align:justify;text-justify:inter-word;hyphens:auto;-webkit-hyphens:auto;line-height:1.6}
+.tabbody .note{font-size:14px;color:var(--fg);padding:11px 14px}
+.tabbody .sub{font-size:13.5px}
+.tabbody .stcard p{font-size:13.5px;color:var(--muted)}
+.tabbody .stcard h4{font-size:16px}
+.tabbody h3{font-size:17px}
+.tabbody label,.tabbody .f{font-size:13px;font-weight:600;color:var(--fg)}
+.tabbody .card,.tabbody .stcard,.tabbody .alcard{padding:14px 16px}
+.tabbody .row{padding:11px 8px}
+.tabbody .alk span,.tabbody .k small{font-size:12.5px}
+/* Onglets : grands, colorés, sur plusieurs lignes */
+.tabs{flex-wrap:wrap;overflow:visible;gap:5px;padding:8px 8px 0;border-bottom:0;background:color-mix(in srgb,var(--tint) 9%,var(--surface2))}
+.tabs button{--ti:#17694a;--ti2:#2f9d73;flex:1 1 auto;display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  font-family:var(--font-display);font-size:14.5px;font-weight:700;letter-spacing:.005em;color:var(--fg);padding:8px 11px;gap:6px;
+  border:1px solid color-mix(in srgb,var(--ti) 28%,var(--line));border-radius:12px;margin-bottom:3px;
+  background:color-mix(in srgb,var(--ti) 9%,var(--surface));box-shadow:0 1px 2px rgba(18,32,26,.06);
+  transition:transform .15s ease,box-shadow .15s ease,background .15s ease}
+.tabs button::before{content:"";width:10px;height:10px;border-radius:50%;flex:none;background:linear-gradient(135deg,var(--ti),var(--ti2));box-shadow:0 0 0 3px color-mix(in srgb,var(--ti) 20%,transparent)}
+.tabs button:hover{transform:translateY(-1px);box-shadow:0 6px 14px -6px color-mix(in srgb,var(--ti) 60%,transparent)}
+.tabs button[aria-selected="true"]{color:#fff;border-color:transparent;background:linear-gradient(135deg,var(--ti),var(--ti2));box-shadow:0 8px 18px -8px color-mix(in srgb,var(--ti) 80%,transparent);border-bottom-color:transparent}
+.tabs button[aria-selected="true"]::before{background:#fff;box-shadow:0 0 0 3px rgba(255,255,255,.3)}
+.tabs button .albd{background:#fff;color:var(--loss)}
+.tabs [data-tab="accueil"]{--ti:#17694a;--ti2:#4fbf8a}.tabs [data-tab="info"]{--ti:#2f7d6d;--ti2:#2fb39a}
+.tabs [data-tab="list"]{--ti:#17694a;--ti2:#6fb84a}.tabs [data-tab="detail"]{--ti:#0f7f80;--ti2:#2fb39a}
+.tabs [data-tab="perte"]{--ti:#c63d2a;--ti2:#e8993a}.tabs [data-tab="gain"]{--ti:#2879b8;--ti2:#2fb6c9}
+.tabs [data-tab="alertes"]{--ti:#d9822b;--ti2:#c63d2a}.tabs [data-tab="compare"]{--ti:#5b57b8;--ti2:#2879b8}
+.tabs [data-tab="fiche"]{--ti:#8a7a2c;--ti2:#4f8a3c}.tabs [data-tab="couches"]{--ti:#1c7f9a;--ti2:#2b8a5a}
+.tabs [data-tab="symbo"]{--ti:#a0407f;--ti2:#d9822b}.tabs [data-tab="data"]{--ti:#3f6b7a;--ti2:#17694a}
+/* Graphiques : écritures et valeurs bien lisibles */
+.stt{font-size:13.5px;font-weight:600;fill:var(--fg);opacity:.88}
+.stv{font-size:13.5px;font-weight:700;fill:var(--fg);opacity:1}
+.stu{font-size:12px;font-weight:700;fill:var(--accent);opacity:1}
+.chart text{font-size:13px;font-weight:600;fill:var(--fg);opacity:.88}
+.mcsvg .mct{font:600 13px var(--font-body);fill:var(--fg);opacity:.88}
+.alx{font-size:11px!important;font-weight:600;fill:var(--fg)!important}
+.sgl{stroke:color-mix(in srgb,var(--fg) 16%,transparent)}
+.cleg{font-size:13px;color:var(--fg)}
 </style>
 
 <style>
@@ -513,7 +584,7 @@ body.splitting .mapcard,body.splitting .panel{pointer-events:none}
         <button role="tab" type="button" data-tab="compare" aria-selected="false">Comparer</button>
         <button role="tab" type="button" data-tab="fiche" aria-selected="false">Fiche</button>
         <button role="tab" type="button" data-tab="couches" aria-selected="false">Occupation du sol</button>
-        <button role="tab" type="button" data-tab="symbo" aria-selected="false">Symbologie vectorielle</button>
+        <button role="tab" type="button" data-tab="symbo" aria-selected="false">Symbologie</button>
         <button role="tab" type="button" data-tab="data" aria-selected="false">Données</button>
       </div>
       <div class="tabbody" id="tabbody"></div>
@@ -877,7 +948,7 @@ function mcData() {
   return { scope, c, N: rows.length, ann, cl, cg, forest, rest, flat: flat / n, yearly: yearly && !flat, hasFlat: flat > 0 };
 }
 function mcChart(D, layer) {
-  const W = 400, H = 178, l = 44, r = 12, t = 12, b = 22, pw = W - l - r, ph = H - t - b, X = i => l + i / 24 * pw, py = clamp(S.year, 2001, 2025) - 2001;
+  const W = 400, H = 190, l = 52, r = 14, t = 14, b = 28, pw = W - l - r, ph = H - t - b, X = i => l + i / 24 * pw, py = clamp(S.year, 2001, 2025) - 2001;
   let series = [], lo = 0, hi, ref = null, tips = [];
   if (layer === 'canopy') {
     series = [{ k: 'f', col: '#2fa36b', pts: D.rest, area: true }]; ref = { v: D.forest, col: '#2fa36b' };
@@ -894,7 +965,7 @@ function mcChart(D, layer) {
   const Yp = v => t + ph - (v - lo) / (hi - lo || 1) * ph;
   let g = '', xl = '', body = '', hov = '';
   for (let k = 0; k <= 4; k++) { const v = lo + (hi - lo) * k / 4, y = Yp(v).toFixed(1); g += `<line x1="${l}" x2="${W - r}" y1="${y}" y2="${y}" stroke="var(--line)" stroke-dasharray="${k ? '3 4' : ''}"/><text x="${l - 6}" y="${(+y + 3).toFixed(1)}" text-anchor="end" class="mct">${mcFmt(v)}</text>`; }
-  for (let y = 2001; y <= 2025; y += y === 2001 ? 4 : 5) xl += `<text x="${X(y - 2001).toFixed(1)}" y="${H - 6}" text-anchor="middle" class="mct">${y}</text>`;
+  for (let y = 2001; y <= 2025; y += y === 2001 ? 4 : 5) xl += `<text x="${X(y - 2001).toFixed(1)}" y="${H - 8}" text-anchor="middle" class="mct">${y}</text>`;
   if (ref) body += `<line x1="${l}" x2="${W - r}" y1="${Yp(ref.v).toFixed(1)}" y2="${Yp(ref.v).toFixed(1)}" stroke="${ref.col}" stroke-width="1.3" stroke-dasharray="${ref.dash ? '2 5' : '6 4'}" opacity=".7"/>`;
   series.forEach((s, j) => {
     const pts = s.pts.map((v, i) => [X(i), Yp(v)]), d = mcPath(pts);
@@ -1171,7 +1242,7 @@ function readHash() {
 
 /* ---------- Graphiques ---------- */
 function barChart(cf, s, Y) {
-  const W = 380, H = 178, l = 40, r = 6, t = 14, b = 22, pw = W - l - r, ph = H - t - b;
+  const W = 380, H = 190, l = 48, r = 12, t = 16, b = 28, pw = W - l - r, ph = H - t - b;
   let mL = 1, mG = 0; for (let i = 1; i < NY; i++) { mL = Math.max(mL, s.loss[i]); mG = Math.max(mG, s.gain[i]); }
   const unit = ph / (mL + mG), y0 = t + mL * unit, bw = pw / 25, w = bw * .68;
   let h = `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Perte et gain annuels du couvert forestier, en hectares">`;
@@ -1187,12 +1258,12 @@ function barChart(cf, s, Y) {
     if (hg > 0) h += `<rect class="bg" x="${x}" y="${y0}" width="${w}" height="${hg}"/>`;
     h += '</g>';
   }
-  for (let yr = 2005; yr <= 2025; yr += 5) h += `<text x="${l + (yr - 2001) * bw + bw / 2}" y="${H - 6}" text-anchor="middle">${yr}</text>`;
+  for (let yr = 2005; yr <= 2025; yr += 5) h += `<text x="${l + (yr - 2001) * bw + bw / 2}" y="${H - 8}" text-anchor="middle">${yr}</text>`;
   if (cf.create && cf.create >= 2001 && cf.create <= Y1) { const x = l + (cf.create - 2001) * bw; h += `<line class="cr" x1="${x}" x2="${x}" y1="${t}" y2="${t + ph}"/><text x="${x + 3}" y="${t + 9}">Création</text>`; }
   return h + '</svg>';
 }
 function lineChart(items, Y) {
-  const W = 380, H = 210, l = 36, r = 10, t = 12, b = 22, pw = W - l - r, ph = H - t - b;
+  const W = 380, H = 220, l = 52, r = 14, t = 14, b = 28, pw = W - l - r, ph = H - t - b;
   let mx = 5; items.forEach(it => { mx = Math.max(mx, it.pts[24]); }); mx = Math.ceil(mx / 5) * 5;
   const X = i => l + i / 24 * pw, Yp = v => t + ph - v / mx * ph;
   let h = `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Perte cumulée en pourcentage du couvert forestier de 2000">`;
@@ -1361,7 +1432,7 @@ function renderAlertes() {
   // graphique par mois
   const mo = new Map(); L.forEach(a => { const k = alWk(a.d); const o = mo.get(k) || { n: 0, ha: 0 }; o.n++; o.ha += a.ha || 0; mo.set(k, o); });
   const ks = [...mo.keys()].sort(), mx = Math.max(1, ...ks.map(k => mo.get(k).n)), W = 300, H = 120, bw = Math.min(26, (W - 10) / Math.max(1, ks.length) - 4);
-  $('#alchart').innerHTML = `<div class="alcw"><svg viewBox="0 0 ${W} ${H + 18}" class="alsvg" role="img" aria-label="Alertes par mois">` + ks.map((k, i) => { const o = mo.get(k), h = Math.max(2, o.n / mx * H), x = 6 + i * ((W - 12) / ks.length) + ((W - 12) / ks.length - bw) / 2; return `<rect class="alb" data-k="${k}" data-n="${o.n}" data-h="${alN(o.ha)}" x="${x}" y="${H - h}" width="${bw}" height="${h}" rx="3"/>` + (ks.length <= 12 || i % 3 === 0 ? `<text x="${x + bw / 2}" y="${H + 12}" text-anchor="middle" class="alx">${k.slice(8)}/${k.slice(5, 7)}</text>` : ''); }).join('') + `</svg><div class="altip" id="altip" hidden></div></div>`;
+  $('#alchart').innerHTML = `<div class="alcw"><svg viewBox="0 -16 ${W} ${H + 36}" class="alsvg" role="img" aria-label="Alertes par mois">` + ks.map((k, i) => { const o = mo.get(k), h = Math.max(2, o.n / mx * H), x = 6 + i * ((W - 12) / ks.length) + ((W - 12) / ks.length - bw) / 2; return `<rect class="alb" data-k="${k}" data-n="${o.n}" data-h="${alN(o.ha)}" x="${x}" y="${H - h}" width="${bw}" height="${h}" rx="3"/>` + (ks.length <= 14 ? `<text x="${x + bw / 2}" y="${H - h - 4}" text-anchor="middle" class="alx" style="font-weight:800">${o.n}</text>` : '') + (ks.length <= 12 || i % 3 === 0 ? `<text x="${x + bw / 2}" y="${H + 12}" text-anchor="middle" class="alx">${k.slice(8)}/${k.slice(5, 7)}</text>` : ''); }).join('') + `</svg><div class="altip" id="altip" hidden></div></div>`;
   // classement
   const rk = new Map(); L.forEach(a => { if (!a.cf) return; const o = rk.get(a.cf) || { n: 0, ha: 0 }; o.n++; o.ha += a.ha || 0; rk.set(a.cf, o); });
   const rr = [...rk].sort((a, b) => b[1].n - a[1].n).slice(0, 8), rm = rr.length ? rr[0][1].n : 1;
@@ -1373,7 +1444,17 @@ function renderAlertes() {
   alRedraw();
 }
 function alMsg(t) { AL.msg = t; const e = $('#almsg'); if (e) e.innerHTML = t; }
+const AL_WORKER = 'https://geonexus-alertes-api7.dbolempambe.workers.dev/';
+async function alWorker(quiet) {
+  try {
+    const r = await fetch(AL_WORKER, { cache: 'no-cache' }); if (!r.ok) return -1;
+    const L = alParse(await r.text(), 'worker'); if (!L || !L.length) return -1;
+    const n = alMerge(L); AL.fromWorker = true;
+    alMsg(n ? '<b>' + n + '</b> <span>nouvelle(s) alerte(s) ajoutée(s).</span>' : '<span>Aucune nouvelle alerte.</span>'); alBadge(); if (S.tab === 'alertes') renderAlertes(); return n;
+  } catch (_) { return -1; }
+}
 async function alFetch(url, quiet) {
+  if (!url && !AL.url) { const w = await alWorker(quiet); if (w >= 0) return w; }
   const u = url || AL.url || 'alertes.json';
   try { const r = await fetch(u, { cache: 'no-cache' }); if (!r.ok) throw new Error(r.status); const L = alParse(await r.text(), u); if (!L) throw new Error('format');
     const n = alMerge(L); alMsg(n ? '<b>' + n + '</b> <span>nouvelle(s) alerte(s) ajoutée(s).</span>' : '<span>Aucune nouvelle alerte.</span>'); alBadge(); if (S.tab === 'alertes') renderAlertes(); return n;
@@ -1441,6 +1522,7 @@ async function alGfw(auto) {
 }
 async function gfwAuto() {
   try {
+    if (AL.fromWorker) return;
     if (!gfwKey()) { try { const r = await fetch('gfw-cle.json', { cache: 'no-cache' }); if (r.ok) { const j = await r.json(); GFWFILEKEY = String(j.cle || j.key || '').trim(); } } catch (_) {} }
     if (!gfwKey()) return;
     const age = AL.upd ? Date.now() - Date.parse(AL.upd) : Infinity;
@@ -1453,6 +1535,7 @@ function setTab(t) {
   S.tab = t; document.querySelectorAll('#tabs button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === t)));
   { const tl = document.querySelector('.timeline'), hd = document.getElementById('tlhold'); if (tl && hd && tl.parentNode !== hd) hd.appendChild(tl); }
   document.getElementById('app').classList.toggle('av-home', t === 'accueil' || t === 'info');
+  document.getElementById('app').dataset.t = t;
   if (t === 'accueil') { if (!tabBody.querySelector('.av-root')) tabBody.innerHTML = accueilShell(); }
   else if (t === 'info') tabBody.innerHTML = infoShell();
   else if (t === 'list') tabBody.innerHTML = listShell();
@@ -3183,7 +3266,7 @@ function stInfo(c) {
 const stCumAt = (I, Y) => Y >= 2001 ? I.cum[Math.min(Y, Y1) - 2001] : 0;
 function stDist(Y) { return stRows().map(c => { const I = stInfo(c); return I.area ? { lp: stCumAt(I, Y) / I.area * 100, gp: I.gt / I.area * 100 } : null; }).filter(Boolean); }
 function stBar(id, o) {
-  const W = 400, H = o.H || 175, pl = 36, pr = 8, pt = 12, pb = 22, pw = W - pl - pr, ph = H - pt - pb, n = o.v.length;
+  const W = 400, H = (o.H || 175) + 8, pl = 48, pr = 14, pt = 24, pb = 28, pw = W - pl - pr, ph = H - pt - pb, n = o.v.length;
   const mx = Math.max(...o.v, o.ref ? o.ref.v : 0, 0), mn = o.signed ? Math.min(...o.v, 0) : 0;
   const top = stNice(mx || 1), bot = mn < 0 ? -stNice(-mn) : 0, span = top - bot;
   const Y = v => pt + (top - v) / span * ph, y0 = Y(0), bw = pw / n;
@@ -3194,8 +3277,10 @@ function stBar(id, o) {
     const x = pl + i * bw, yv = Y(v), by = v >= 0 ? yv : y0, bh = Math.abs(yv - y0);
     b += `<rect class="sb${v < 0 ? ' sn' : ''}" data-i="${i}" x="${(x + bw * .14).toFixed(1)}" y="${by.toFixed(1)}" width="${(bw * .72).toFixed(1)}" height="${(v ? Math.max(bh, 1) : 0).toFixed(1)}" rx="2" style="fill:${o.col(i)};opacity:${o.dim && o.dim(i) ? .28 : 1};--i:${i}${o.sel === i ? ';stroke:var(--fg);stroke-width:1.4' : ''}"/>`;
     h += `<rect class="sh" data-i="${i}"${o.yr ? ` data-y="${o.yr[i]}"` : ''} x="${x.toFixed(1)}" y="${pt}" width="${bw.toFixed(1)}" height="${ph}"/>`;
-    const l = o.lab(i); if (l) xl += `<text class="stt" x="${(x + bw / 2).toFixed(1)}" y="${H - 7}" text-anchor="middle">${l}</text>`;
+    const l = o.lab(i); if (l) xl += `<text class="stt" x="${(x + bw / 2).toFixed(1)}" y="${H - 8}" text-anchor="middle">${l}</text>`;
+    if ((n <= 8 || (v === mx && v > 0 && !o.signed)) && v) m += `<text class="stt stv" x="${(x + bw / 2).toFixed(1)}" y="${(v >= 0 ? yv - 5 : yv + 14).toFixed(1)}" text-anchor="middle">${stNfc(v)}</text>`;
   });
+  if (o.yu) g += `<text class="stt stu" x="4" y="12">${o.yu}</text>`;
   if (o.mark) { const mx2 = pl + (o.mark.i + .5) * bw, r = o.mark.i > n * .6; m += `<line x1="${mx2.toFixed(1)}" x2="${mx2.toFixed(1)}" y1="${pt}" y2="${pt + ph}" stroke="var(--fg)" stroke-dasharray="3 3" opacity=".55"/><text class="stt" x="${(mx2 + (r ? -4 : 4)).toFixed(1)}" y="${pt + 9}" text-anchor="${r ? 'end' : 'start'}" style="fill:var(--fg)">${o.mark.label}</text>`; }
   if (o.ref) { const ry = Y(o.ref.v).toFixed(1); m += `<line x1="${pl}" x2="${W - pr}" y1="${ry}" y2="${ry}" stroke="var(--gain)" stroke-width="1.6" stroke-dasharray="5 4"/><text class="stt" x="${W - pr}" y="${(ry - 4).toFixed(1)}" text-anchor="end" style="fill:var(--gain);font-weight:700">${o.ref.label}</text>`; }
   ST.tips[id] = o.tips;
@@ -3204,7 +3289,7 @@ function stBar(id, o) {
 function stHist(id, vals, mine, edges, labels, unit, aria) {
   const nb = labels.length, cnt = new Array(nb).fill(0), bin = v => { const k = edges.findIndex(e => v < e); return k < 0 ? nb - 1 : k; };
   vals.forEach(v => cnt[bin(v)]++); const mb = mine == null ? -1 : bin(mine);
-  return stBar(id, { v: cnt, H: 165, col: i => i === mb ? 'var(--accent)' : 'var(--muted)', lab: i => labels[i], aria,
+  return stBar(id, { yu: 'CFCL', v: cnt, H: 165, col: i => i === mb ? 'var(--accent)' : 'var(--muted)', lab: i => labels[i], aria,
     tips: cnt.map((n, i) => `<b>${labels[i]} ${unit}</b><br>${n} CFCL${i === mb ? '<br>◀ cette CFCL' : ''}`) });
 }
 const stCard = (t, s, body) => `<section class="stcard"><h4>${t}</h4><p>${s}</p>${body}</section>`;
@@ -3226,12 +3311,12 @@ function stPerte(I, D, Y) {
     stKpi('Année record', yrs[pk], stFv(loss[pk]) + ' ha perdus', 'l') +
     stKpi('Tendance récente', tr == null ? '—' : (tr > 0 ? '+' : '') + nf0.format(tr) + ' %', `2021-2025 : ${stFv(l5)} ha/an contre ${stFv(p5)}`, tr > 0 ? 'l' : 'g') + `</div>`;
   h += stCard('Perte annuelle du couvert forestier', `Hectares perdus chaque année. Touchez une barre pour voir la valeur ou pour afficher l'année.`,
-    stBar('pA', { v: loss, col: () => 'var(--loss)', dim: i => yrs[i] > Y, sel, yr: yrs, lab: i => (yrs[i] % 5 === 0 || i === 0) ? yrs[i] : '',
+    stBar('pA', { yu: 'ha', v: loss, col: () => 'var(--loss)', dim: i => yrs[i] > Y, sel, yr: yrs, lab: i => (yrs[i] % 5 === 0 || i === 0) ? yrs[i] : '',
       mark: c.create >= 2001 && c.create <= 2025 ? { i: c.create - 2001, label: 'Création' } : null, aria: 'Perte annuelle en hectares',
       tips: loss.map((v, j) => `<b>${yrs[j]}</b><br>Perte : ${stFv(v)} ha${pa(v)}<br>Cumul depuis 2001 : ${stFv(cum[j])} ha`) }));
   const blk = [0, 5, 10, 15, 20].map(k => stSum(loss.slice(k, k + 5))), bl = ['2001-05', '2006-10', '2011-15', '2016-20', '2021-25'];
   h += stCard('Perte par période de cinq ans', 'Pour repérer quand la pression a augmenté.',
-    stBar('pB', { v: blk, H: 150, col: () => 'var(--loss)', lab: i => bl[i], aria: 'Perte par période de cinq ans',
+    stBar('pB', { yu: 'ha', v: blk, H: 150, col: () => 'var(--loss)', lab: i => bl[i], aria: 'Perte par période de cinq ans',
       tips: blk.map((v, i) => `<b>${bl[i]}</b><br>${stFv(v)} ha perdus<br>${tot ? nf0.format(v / tot * 100) : 0} % de la perte totale`) }));
   const mine = area ? cY / area * 100 : null;
   if (mine != null) h += stCard('Où se situe cette CFCL ?', `Nombre de CFCL par niveau de perte cumulée jusqu'en ${Y} (% de la superficie). La barre verte est la CFCL choisie.`,
@@ -3242,7 +3327,7 @@ function stPerte(I, D, Y) {
     const b0 = Math.max(2001, cr - 5), e = Math.min(cr + 4, 2025), bef = stSum(loss.slice(b0 - 2001, cr - 2001)) / (cr - b0), aft = stSum(loss.slice(cr - 2001, e - 2000)) / (e - cr + 1);
     const d = bef > 0 ? (aft / bef - 1) * 100 : null;
     h += stCard('Avant et après la création', `Perte annuelle moyenne : ${b0 === cr - 1 ? cr - 1 : b0 + '-' + (cr - 1)} contre ${cr === e ? cr : cr + '-' + e}.`,
-      stBar('pD', { v: [bef, aft], H: 140, col: i => i ? 'var(--accent)' : 'var(--muted)', lab: i => i ? 'Depuis ' + cr : 'Avant ' + cr, aria: 'Perte annuelle moyenne avant et après la création',
+      stBar('pD', { yu: 'ha/an', v: [bef, aft], H: 140, col: i => i ? 'var(--accent)' : 'var(--muted)', lab: i => i ? 'Depuis ' + cr : 'Avant ' + cr, aria: 'Perte annuelle moyenne avant et après la création',
         tips: [`<b>Avant la création</b><br>${stFv(bef)} ha/an`, `<b>Depuis la création</b><br>${stFv(aft)} ha/an`] }) +
       (d == null ? '' : `<p class="stnote">Variation de la perte annuelle moyenne : <b>${d > 0 ? '+' : ''}${nf0.format(d)} %</b>. Sur de courtes périodes, ce chiffre est à lire avec prudence.</p>`));
   }
@@ -3258,11 +3343,11 @@ function stGain(I, D, Y) {
   const k = cum.findIndex(v => v > gt);
   const msg = tot <= gt ? 'Le gain total reste supérieur à la perte cumulée sur toute la période.' : k === 0 ? 'La perte cumulée dépasse le gain total dès 2001.' : `La perte cumulée dépasse le gain total à partir de <b>${yrs[k]}</b>.`;
   h += stCard('Gain total face à la perte cumulée', `Barres rouges : perte cumulée par année. Ligne bleue : gain total. Touchez une barre pour voir le bilan.`,
-    stBar('gA', { v: cum, col: () => 'var(--loss)', dim: i => yrs[i] > Y, sel, yr: yrs, ref: { v: gt, label: `Gain total ${stFv(gt)} ha` }, lab: i => (yrs[i] % 5 === 0 || i === 0) ? yrs[i] : '', aria: 'Perte cumulée et gain total en hectares',
+    stBar('gA', { yu: 'ha', v: cum, col: () => 'var(--loss)', dim: i => yrs[i] > Y, sel, yr: yrs, ref: { v: gt, label: `Gain total ${stFv(gt)} ha` }, lab: i => (yrs[i] % 5 === 0 || i === 0) ? yrs[i] : '', aria: 'Perte cumulée et gain total en hectares',
       tips: cum.map((v, j) => `<b>${yrs[j]}</b><br>Perte cumulée : ${stFv(v)} ha<br>Gain total : ${stFv(gt)} ha<br>Bilan : ${gt - v >= 0 ? '+' : '−'}${stFv(Math.abs(gt - v))} ha`) }) + `<p class="stnote">${msg}</p>`);
   const nets = cum.map(v => gt - v);
   h += stCard('Bilan net par année', 'Gain total moins perte cumulée : bleu = le gain compense, rouge = la perte l\'emporte.',
-    stBar('gB', { v: nets, signed: true, col: i => nets[i] >= 0 ? 'var(--gain)' : 'var(--loss)', dim: i => yrs[i] > Y, sel, yr: yrs, lab: i => (yrs[i] % 5 === 0 || i === 0) ? yrs[i] : '', aria: 'Bilan net par année',
+    stBar('gB', { yu: 'ha', v: nets, signed: true, col: i => nets[i] >= 0 ? 'var(--gain)' : 'var(--loss)', dim: i => yrs[i] > Y, sel, yr: yrs, lab: i => (yrs[i] % 5 === 0 || i === 0) ? yrs[i] : '', aria: 'Bilan net par année',
       tips: nets.map((v, j) => `<b>${yrs[j]}</b><br>Bilan net : ${v >= 0 ? '+' : '−'}${stFv(Math.abs(v))} ha`) }));
   const mine = area ? gt / area * 100 : null;
   if (mine != null) h += stCard('Où se situe cette CFCL ?', 'Nombre de CFCL par niveau de gain (% de la superficie). La barre verte est la CFCL choisie.',
@@ -3306,11 +3391,11 @@ tabBody.addEventListener('click', e => { const t = e.target.closest && e.target.
 
 /* ---------- Onglet Comparer : perte et gain ---------- */
 function stLines(id, o) {
-  const W = 400, H = 190, pl = 40, pr = 10, pt = 12, pb = 22, pw = W - pl - pr, ph = H - pt - pb;
+  const W = 400, H = 200, pl = 54, pr = 16, pt = 16, pb = 28, pw = W - pl - pr, ph = H - pt - pb;
   const mx = stNice(Math.max(...o.series.map(s => Math.max(...s.pts)), 1e-6)), X = i => pl + i / 24 * pw, Yp = v => pt + ph - v / mx * ph, py = clamp(o.Y, 2001, 2025) - 2001;
   let g = '', l = '', h = '', xl = '', tips = [];
   for (let k = 0; k <= 4; k++) { const v = mx * k / 4, yy = Yp(v).toFixed(1); g += `<line class="sgl" x1="${pl}" x2="${W - pr}" y1="${yy}" y2="${yy}"/><text class="stt" x="${pl - 5}" y="${(+yy + 3).toFixed(1)}" text-anchor="end">${stNfc(v)}${o.unit}</text>`; }
-  for (let y = 2001; y <= 2025; y += (y === 2001 ? 4 : 5)) xl += `<text class="stt" x="${X(y - 2001).toFixed(1)}" y="${H - 7}" text-anchor="middle">${y}</text>`;
+  for (let y = 2001; y <= 2025; y += (y === 2001 ? 4 : 5)) xl += `<text class="stt" x="${X(y - 2001).toFixed(1)}" y="${H - 8}" text-anchor="middle">${y}</text>`;
   o.series.forEach(s => {
     const c = 'var(--s' + (s.n + 1) + ')', pt2 = (v, i) => X(i).toFixed(1) + ' ' + Yp(v).toFixed(1);
     l += `<path d="M${s.pts.slice(0, py + 1).map(pt2).join('L')}" fill="none" stroke="${c}" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>`;
@@ -3326,15 +3411,15 @@ function stLines(id, o) {
   return `<div class="stc" data-chart="${id}"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(o.aria)}">${g}${l}${h}${xl}</svg><div class="sttip" hidden></div></div>`;
 }
 function stGroup(id, o) {
-  const W = 400, H = o.H || 175, pl = 40, pr = 8, pt = 12, pb = 24, pw = W - pl - pr, ph = H - pt - pb, ng = o.groups.length, ns = o.series.length;
+  const W = 400, H = (o.H || 175) + 8, pl = 54, pr = 14, pt = 24, pb = 30, pw = W - pl - pr, ph = H - pt - pb, ng = o.groups.length, ns = o.series.length;
   const top = stNice(Math.max(...o.series.map(s => Math.max(...s.vals)), 1e-6)), Y = v => pt + ph - v / top * ph, gw = pw / ng, bw = gw * .8 / ns;
   let g = '', b = '', h = '', xl = '';
   for (let k = 0; k <= 4; k++) { const v = top * k / 4, yy = Y(v).toFixed(1); g += `<line class="sgl" x1="${pl}" x2="${W - pr}" y1="${yy}" y2="${yy}"/><text class="stt" x="${pl - 5}" y="${(+yy + 3).toFixed(1)}" text-anchor="end">${stNfc(v)}${o.unit}</text>`; }
   o.groups.forEach((lab, i) => {
     const x0 = pl + i * gw;
-    o.series.forEach((s, k) => { const v = s.vals[i]; b += `<rect class="sb" data-i="${i}" x="${(x0 + gw * .1 + k * bw).toFixed(1)}" y="${Y(v).toFixed(1)}" width="${Math.max(bw - 2, 1).toFixed(1)}" height="${(v ? Math.max(pt + ph - Y(v), 1) : 0).toFixed(1)}" rx="2" style="fill:${s.col};--i:${i * ns + k}"/>`; });
+    o.series.forEach((s, k) => { const v = s.vals[i]; if (ng * ns <= 9 && v) b += `<text class="stt stv" x="${(x0 + gw * .1 + k * bw + Math.max(bw - 2, 1) / 2).toFixed(1)}" y="${(Y(v) - 4).toFixed(1)}" text-anchor="middle" style="font-size:11px">${stNfc(v)}</text>`; b += `<rect class="sb" data-i="${i}" x="${(x0 + gw * .1 + k * bw).toFixed(1)}" y="${Y(v).toFixed(1)}" width="${Math.max(bw - 2, 1).toFixed(1)}" height="${(v ? Math.max(pt + ph - Y(v), 1) : 0).toFixed(1)}" rx="2" style="fill:${s.col};--i:${i * ns + k}"/>`; });
     h += `<rect class="sh" data-i="${i}" x="${x0.toFixed(1)}" y="${pt}" width="${gw.toFixed(1)}" height="${ph}"/>`;
-    xl += `<text class="stt" x="${(x0 + gw / 2).toFixed(1)}" y="${H - 8}" text-anchor="middle">${lab}</text>`;
+    xl += `<text class="stt" x="${(x0 + gw / 2).toFixed(1)}" y="${H - 9}" text-anchor="middle">${lab}</text>`;
   });
   ST.tips[id] = o.tips;
   return `<div class="stc" data-chart="${id}"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(o.aria)}">${g}${b}${h}${xl}</svg><div class="sttip" hidden></div></div>`;
@@ -3626,6 +3711,7 @@ Object.assign(EN1, {"À chaque ouverture, la plateforme lit le fichier <b>alerte
 Object.assign(EN1, {"Cette semaine": "This week", "4 dernières semaines": "Last 4 weeks", "12 dernières semaines": "Last 12 weeks", "Alertes hebdomadaires de déforestation": "Weekly deforestation alerts", "Alertes par semaine": "Alerts per week", "Semaine du": "Week of"});
 Object.assign(EN1, {"Clé GFW (reste dans ce navigateur)": "GFW key (stays in this browser)", "Actualiser depuis GFW": "Refresh from GFW", "Interrogation de GFW…": "Querying GFW…", "Mise à jour GFW terminée.": "GFW update complete.", "nouvelle(s) alerte(s).": "new alert(s).", "CFCL en erreur.": "CFCL in error.", "Collez d'abord votre clé GFW.": "Paste your GFW key first.", "Aucune CFCL à interroger.": "No CFCL to query.", "Clé refusée par GFW. Utilisez une clé créée avec le domaine dbolempambe.github.io.": "Key refused by GFW. Use a key created with the domain dbolempambe.github.io.", "GFW est injoignable depuis ce navigateur (réseau ou autorisation du domaine).": "GFW is unreachable from this browser (network or domain authorization)."});
 Object.assign(EN1, {"Exporter alertes.json": "Export alertes.json"});
+Object.assign(EN1, {"Symbologie":"Symbology"});
 (function () {
   const NUM = /\d+(?:[  ]\d{3})*(?:,\d+)?/g;
   const D = EN1;
