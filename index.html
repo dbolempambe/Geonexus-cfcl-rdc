@@ -1350,6 +1350,7 @@ function infoShell() {
   <li><b>CFCL</b> : liste, recherche, filtres (province, statut, étape) et anneaux de répartition par organisation d'appui, province et PSG. ${go('list', 'Ouvrir')}</li>
   <li><b>Détail</b> et <b>Comparer</b> : la situation d'une CFCL et la comparaison de plusieurs. ${go('detail', 'Ouvrir')}</li>
   <li><b>Perte</b> et <b>Gain</b> : l'évolution du couvert forestier de chaque CFCL choisie par son nom, en graphiques à survoler, avec la bande chronologique 2000 à 2025. ${go('perte', 'Voir la perte')}</li>
+  <li><b>Alertes</b> : les alertes hebdomadaires de déforestation dans les CFCL, mises à jour chaque semaine depuis GFW, avec graphique, classement et carte. ${go('alertes', 'Ouvrir')}</li>
   <li><b>Fiche</b> : créer ou compléter une fiche, dessiner ou importer une limite ; la superficie, le périmètre, le centre et la province se calculent seuls. ${go('fiche', 'Ouvrir')}</li>
   <li><b>Occupation du sol</b> et <b>Symbologie</b> : importer des cartes, lire leur légende et leur table d'attribut, choisir les couleurs de la carte. ${go('symbo', 'Symbologie')}</li>
   <li><b>Données</b> : importer, exporter et partager le projet. ${go('data', 'Ouvrir')}</li></ul>
@@ -3757,6 +3758,7 @@ Object.assign(EN1, {"Cette semaine": "This week", "4 dernières semaines": "Last
 Object.assign(EN1, {"Clé GFW (reste dans ce navigateur)": "GFW key (stays in this browser)", "Actualiser depuis GFW": "Refresh from GFW", "Interrogation de GFW…": "Querying GFW…", "Mise à jour GFW terminée.": "GFW update complete.", "nouvelle(s) alerte(s).": "new alert(s).", "CFCL en erreur.": "CFCL in error.", "Collez d'abord votre clé GFW.": "Paste your GFW key first.", "Aucune CFCL à interroger.": "No CFCL to query.", "Clé refusée par GFW. Utilisez une clé créée avec le domaine dbolempambe.github.io.": "Key refused by GFW. Use a key created with the domain dbolempambe.github.io.", "GFW est injoignable depuis ce navigateur (réseau ou autorisation du domaine).": "GFW is unreachable from this browser (network or domain authorization)."});
 Object.assign(EN1, {"Exporter alertes.json": "Export alertes.json"});
 Object.assign(EN1, {"Symbologie":"Symbology"});
+Object.assign(EN1, {"Alertes": "Alerts", ": les alertes hebdomadaires de déforestation dans les CFCL, mises à jour chaque semaine depuis GFW, avec graphique, classement et carte.": ": weekly deforestation alerts in the CFCLs, updated every week from GFW, with chart, ranking and map."});
 (function () {
   const NUM = /\d+(?:[  ]\d{3})*(?:,\d+)?/g;
   const D = EN1;
