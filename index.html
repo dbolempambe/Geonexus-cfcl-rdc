@@ -1762,7 +1762,7 @@ const log = m => { const e = $('#implog'); if (e) e.textContent = m; };
 
 /* ---------- Import / export ---------- */
 function ringKm2(r) { const lat0 = r.reduce((a, p) => a + p[1], 0) / r.length * Math.PI / 180, kx = 111.32 * Math.cos(lat0), ky = 110.57; let a = 0; for (let i = 0; i < r.length - 1; i++) a += (r[i][0] * kx) * (r[i + 1][1] * ky) - (r[i + 1][0] * kx) * (r[i][1] * ky); return Math.abs(a) / 2; }
-function addGeo(txt) {
+function addGeo(txt, quiet) {
   let g; try { g = JSON.parse(txt); } catch (e) { toast('GeoJSON invalide : ' + e.message.slice(0, 60)); return; }
   const fs = g.type === 'FeatureCollection' ? g.features : g.type === 'Feature' ? [g] : g && g.coordinates ? [{ properties: {}, geometry: g }] : [];
   let add = 0, first = null;
@@ -1779,7 +1779,7 @@ function addGeo(txt) {
     cf.sizeDeg = Math.max(bb[2] - bb[0], bb[3] - bb[1]); S.user.push(cf); add++; if (!first) first = cf;
   });
   if (!add) { toast('Aucun polygone trouvé dans ce GeoJSON'); return; }
-  persist(); toast(add + ' CFCL ajoutée' + (add > 1 ? 's' : '') + ' à la carte, avec superficie et province calculées'); S.sel = first.id; flyTo(targetFor(first)); schedule(true);
+  persist(); if (quiet) { schedule(true); return add; } toast(add + ' CFCL ajoutée' + (add > 1 ? 's' : '') + ' à la carte, avec superficie et province calculées'); S.sel = first.id; flyTo(targetFor(first)); schedule(true);
 }
 function addCsv(txt) {
   const lines = txt.replace(/\r/g, '').split('\n').filter(l => l.trim()); if (lines.length < 2) { log('Fichier vide ou sans ligne de données.'); return; }
@@ -2960,6 +2960,12 @@ document.addEventListener('click', async e => {
 
 /* --- import GeoCFCL (API rdc.geocfcl.org) --- */
 const GCF_URL = 'https://rdc.geocfcl.org/api/applications/?format=json';
+function gcfProps(it) {
+  let yr = parseInt(it.year_of_approval, 10); if (!(yr > 1900)) yr = parseInt(String(it.approval_date || '').slice(0, 4), 10); if (!(yr > 1900)) yr = null;
+  const pr = { id: 'GEOCFCL-' + it.id, nom: it.name, province: it.province || '', annee: yr, territoire: it.territory, secteur: it.sector, groupement: it.group, communaute: it.community_name, organisation_appui: it.supporting_org, etape_demande: it.application_stage, statut_concession: it.concession_status, statut: it.status, date_approbation: it.approval_date, superficie_declaree_ha: it.area, mode_gestion: it.operating_mode, plan_gestion: it.management_plan_approval, source: 'rdc.geocfcl.org' };
+  Object.keys(pr).forEach(k => { if (pr[k] == null || pr[k] === '') delete pr[k]; });
+  return pr;
+}
 function gcfToGeo(arr) {
   const feats = []; let none = 0;
   arr.forEach(it => {
@@ -2970,8 +2976,7 @@ function gcfToGeo(arr) {
     if (!polys.length) { none++; return; }
     const sp = polys.map(p => p.map(r => r.length > 400 ? simp(r, 0.0003) : r));
     let yr = parseInt(it.year_of_approval, 10); if (!(yr > 1900)) yr = parseInt(String(it.approval_date || '').slice(0, 4), 10); if (!(yr > 1900)) yr = null;
-    const pr = { id: 'GEOCFCL-' + it.id, nom: it.name, province: it.province || '', annee: yr, territoire: it.territory, secteur: it.sector, groupement: it.group, communaute: it.community_name, organisation_appui: it.supporting_org, etape_demande: it.application_stage, statut_concession: it.concession_status, statut: it.status, date_approbation: it.approval_date, superficie_declaree_ha: it.area, mode_gestion: it.operating_mode, plan_gestion: it.management_plan_approval, source: 'rdc.geocfcl.org' };
-    Object.keys(pr).forEach(k => { if (pr[k] == null || pr[k] === '') delete pr[k]; });
+    const pr = gcfProps(it);
     feats.push({ type: 'Feature', properties: pr, geometry: { type: 'MultiPolygon', coordinates: sp } });
   });
   return { fc: { type: 'FeatureCollection', features: feats }, none };
@@ -2994,7 +2999,8 @@ function gcfCard() {
     <div class="btns" style="margin:8px 0 0"><button class="btn pri" type="button" data-act="gcload">Charger depuis GeoCFCL</button></div>
     <label class="f" for="gcfile" style="margin-top:10px">Ou importez le fichier JSON enregistré depuis ce lien</label>
     <input type="file" id="gcfile" accept=".json,application/json,text/plain" aria-label="Fichier JSON GeoCFCL">
-    <div class="log" id="gclog" aria-live="polite"></div></div>`;
+    <div class="log" id="gclog" aria-live="polite"></div>
+    <p class="mcn" id="gcsync" aria-live="polite" style="margin-top:8px">${gcfSyncTxt()}</p></div>`;
 }
 document.addEventListener('click', async e => {
   const b = e.target.closest('[data-act="gcload"]'); if (!b) return; const out = $('#gclog'); if (out) out.textContent = 'Téléchargement en cours…'; b.disabled = true;
@@ -3002,6 +3008,39 @@ document.addEventListener('click', async e => {
   catch (_) { if (out) out.textContent = "Le navigateur n'a pas pu lire ce lien (blocage de sécurité de la page, notamment dans claude.ai). Ouvrez le lien dans un nouvel onglet, enregistrez la page sous le nom geocfcl.json, puis choisissez ce fichier ci-dessous."; }
   b.disabled = false;
 });
+
+/* --- synchronisation automatique avec GeoCFCL (via le Worker Cloudflare) --- */
+const GCFS = { t: 0, add: 0, upd: 0, n: 0, err: '' }, GCF_SIG = 'obs-gcf-sig';
+async function gcfSync() {
+  try {
+    const r = await fetch(AL_WORKER + 'cfcl'); if (!r.ok) throw new Error('HTTP ' + r.status);
+    let a = JSON.parse(await r.text()); if (a && !Array.isArray(a)) a = a.results || a.applications || null;
+    if (!Array.isArray(a) || !a.length) { GCFS.err = 'liste pas encore prête'; return; }
+    const fresh = [], changed = []; let n = 0;
+    a.forEach(it => {
+      if (!it || it.id == null) return; n++;
+      const id = 'GEOCFCL-' + it.id, c = byId(id);
+      if (!c) { fresh.push(it); return; }
+      const p = gcfProps(it); let diff = false; c.props = c.props || {};
+      ['nom', 'province', 'annee', 'territoire', 'secteur', 'groupement', 'communaute', 'organisation_appui', 'etape_demande', 'statut_concession', 'statut', 'date_approbation', 'superficie_declaree_ha', 'mode_gestion', 'plan_gestion'].forEach(k => {
+        if (p[k] != null && String(c.props[k] == null ? '' : c.props[k]) !== String(p[k])) { c.props[k] = p[k]; diff = true; }
+      });
+      if (diff) { if (p.nom) c.name = p.nom; if (p.province) c.prov = p.province; if (p.annee) c.create = p.annee; changed.push(id); }
+    });
+    let add = 0;
+    if (fresh.length) { const g = gcfToGeo(fresh); if (g.fc.features.length) add = addGeo(JSON.stringify(g.fc), true) || 0; }
+    GCFS.t = Date.now(); GCFS.n = n; GCFS.add = add; GCFS.upd = changed.length; GCFS.err = '';
+    if (changed.length) { persist(); schedule(true); }
+    const sig = add + '|' + changed.join(','); let old = ''; try { old = localStorage.getItem(GCF_SIG) || ''; } catch (_) {}
+    if ((add || changed.length) && sig !== old) { toast('GeoCFCL : ' + (add ? add + ' CFCL ajoutée' + (add > 1 ? 's' : '') : '') + (add && changed.length ? ', ' : '') + (changed.length ? changed.length + ' mise' + (changed.length > 1 ? 's' : '') + ' à jour' : '')); }
+    try { localStorage.setItem(GCF_SIG, sig); } catch (_) {}
+    try { if (S.tab === 'data') { const o = document.getElementById('gcsync'); if (o) o.innerHTML = gcfSyncTxt(); } } catch (_) {}
+  } catch (e) { GCFS.err = 'Worker injoignable ou liste absente'; }
+}
+function gcfSyncTxt() {
+  if (GCFS.t) return 'Dernière synchronisation : ' + new Date(GCFS.t).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' }) + ' · ' + GCFS.n + ' demandes lues · ' + GCFS.add + ' ajoutée(s) · ' + GCFS.upd + ' mise(s) à jour.';
+  return GCFS.err ? 'Synchronisation automatique : ' + GCFS.err + '.' : 'Synchronisation automatique en attente…';
+}
 
 /* --- symbologie --- */
 S.sym = S.sym || {}; S.symt = S.symt || 'cfcl';
@@ -3511,7 +3550,7 @@ function renderCompare() {
 
 /* ---------- Démarrage ---------- */
 window.addEventListener('hashchange', () => { if (readHash()) { setTab(S.tab); const c = S.sel && byId(S.sel); flyTo(c ? targetFor(c) : fitAll(), 0); schedule(true); } });
-restore(); loadBases(); drawBase(); renderBm(); updateDemoUi(); recoverState().then(recoverBases).catch(() => {}).then(() => { updateDemoUi(); return loadLayers(); }).then(fetchProject).then(() => { alRematch(); return alFetch(null, true); }).then(() => { alBadge(); gfwAuto(); });
+restore(); loadBases(); drawBase(); renderBm(); updateDemoUi(); recoverState().then(recoverBases).catch(() => {}).then(() => { updateDemoUi(); return loadLayers(); }).then(fetchProject).then(() => { alRematch(); return alFetch(null, true); }).then(() => { alBadge(); gfwAuto(); setTimeout(gcfSync, 800); });
 const had = readHash();
 setTab(had && S.sel ? 'detail' : 'accueil');
 Object.assign(V, fitAll());
@@ -3759,6 +3798,7 @@ Object.assign(EN1, {"Clé GFW (reste dans ce navigateur)": "GFW key (stays in th
 Object.assign(EN1, {"Exporter alertes.json": "Export alertes.json"});
 Object.assign(EN1, {"Symbologie":"Symbology"});
 Object.assign(EN1, {"Alertes": "Alerts", ": les alertes hebdomadaires de déforestation dans les CFCL, mises à jour chaque semaine depuis GFW, avec graphique, classement et carte.": ": weekly deforestation alerts in the CFCLs, updated every week from GFW, with chart, ranking and map."});
+Object.assign(EN1, {"Synchronisation automatique en attente…": "Automatic synchronisation pending…", "Dernière synchronisation : ": "Last synchronisation: "});
 (function () {
   const NUM = /\d+(?:[  ]\d{3})*(?:,\d+)?/g;
   const D = EN1;
