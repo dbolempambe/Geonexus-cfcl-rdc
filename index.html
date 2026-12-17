@@ -3052,21 +3052,22 @@ async function gcfStats() {
         if (!yrs.length && !(s.forest > 0)) continue;
         e = S.ext[id] = { loss: {}, gain: {}, forest: s.forest || 0, gainTot: 0 }; yrs.forEach(y => { e.loss[y] = s.loss[y]; }); nw++;
       } else {
-        const last = Math.max(0, ...Object.keys(e.loss || {}).map(Number)); let add = false;
-        yrs.forEach(y => { if (y > last) { e.loss[y] = s.loss[y]; add = true; } });
-        if (add) up++;
+        e.loss = e.loss || {}; let ch = false;
+        yrs.forEach(y => { const v = s.loss[y]; if (!(Math.abs((e.loss[y] || 0) - v) < 1e-4 && e.loss[y] != null)) { e.loss[y] = v; ch = true; } });
+        if (s.forest > 0 && Math.abs((e.forest || 0) - s.forest) > 0.01) { e.forest = s.forest; ch = true; }
+        if (ch) up++;
       }
     }
     GCFS.st = { t: Date.now(), nw, up, maj: J.maj, seuil: J.seuil };
     if (nw || up) { persist(); schedule(true); }
     const sig = nw + '|' + up; let old = ''; try { old = localStorage.getItem('obs-gcs-sig') || ''; } catch (_) {}
-    if ((nw || up) && sig !== old) toast('Statistiques de perte : ' + (nw ? nw + ' CFCL complétée' + (nw > 1 ? 's' : '') : '') + (nw && up ? ', ' : '') + (up ? up + ' avec une nouvelle année' : ''));
+    if ((nw || up) && sig !== old) toast('Statistiques de perte : ' + (nw ? nw + ' CFCL complétée' + (nw > 1 ? 's' : '') : '') + (nw && up ? ', ' : '') + (up ? up + ' mise' + (up > 1 ? 's' : '') + ' à jour' : ''));
     try { localStorage.setItem('obs-gcs-sig', sig); } catch (_) {}
     try { const o = document.getElementById('gcsync'); if (o) o.innerHTML = gcfSyncTxt(); } catch (_) {}
   } catch (_) {}
 }
 function gcfSyncTxt() {
-  const st = GCFS.st ? ' Statistiques de perte (seuil ' + (GCFS.st.seuil || 30) + ' %) : ' + GCFS.st.nw + ' CFCL complétée(s), ' + GCFS.st.up + ' avec une nouvelle année.' : '';
+  const st = GCFS.st ? ' Statistiques de perte (seuil ' + (GCFS.st.seuil || 30) + ' %) : ' + GCFS.st.nw + ' CFCL complétée(s), ' + GCFS.st.up + ' mise(s) à jour.' : '';
   if (GCFS.t) return st + ' ' + 'Dernière synchronisation : ' + new Date(GCFS.t).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' }) + ' · ' + GCFS.n + ' demandes lues · ' + GCFS.add + ' ajoutée(s) · ' + GCFS.upd + ' mise(s) à jour.';
   return GCFS.err ? 'Synchronisation automatique : ' + GCFS.err + '.' : 'Synchronisation automatique en attente…';
 }
