@@ -137,14 +137,32 @@ tr.trow.on td{box-shadow:inset 0 0 0 1px var(--accent)}
 .ib{width:36px;height:36px;display:grid;place-items:center;border:1px solid var(--line);background:var(--surface);border-radius:10px;box-shadow:var(--shadow);color:var(--fg)}
 .ib:hover{background:var(--surface2)}
 .ib svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.mchart{position:absolute;z-index:2;right:10px;bottom:50px;width:min(410px,calc(100% - 290px));min-width:300px;max-height:calc(100% - 210px);overflow:auto;background:var(--surface);color:var(--fg);border:1px solid var(--line);border-radius:14px;padding:12px 14px 10px;box-shadow:0 14px 38px rgba(8,30,20,.28);animation:mcin .35s cubic-bezier(.2,.8,.2,1)}
+.mchart{position:absolute;z-index:2;right:10px;bottom:50px;width:min(440px,calc(100% - 290px));min-width:300px;min-height:190px;max-height:calc(100% - 150px);display:flex;flex-direction:column;background:var(--surface);color:var(--fg);border:1px solid var(--line);border-radius:14px;padding:0;box-shadow:0 14px 38px rgba(8,30,20,.28);animation:mcin .35s cubic-bezier(.2,.8,.2,1)}
+.mcin{flex:1;min-height:0;overflow:auto;padding:0 14px 12px;border-radius:14px;overscroll-behavior:contain}
+.mcin>.mch{position:sticky;top:0;z-index:4;background:var(--surface);padding:12px 0 8px;margin-bottom:-2px}
+.mcrz{position:absolute;z-index:6;touch-action:none}
+.mcrz[data-d=n],.mcrz[data-d=s]{left:14px;right:14px;height:9px;cursor:ns-resize}
+.mcrz[data-d=e],.mcrz[data-d=w]{top:14px;bottom:14px;width:9px;cursor:ew-resize}
+.mcrz[data-d=n]{top:-4px}.mcrz[data-d=s]{bottom:-4px}.mcrz[data-d=e]{right:-4px}.mcrz[data-d=w]{left:-4px}
+.mcrz[data-d=nw],.mcrz[data-d=ne],.mcrz[data-d=sw],.mcrz[data-d=se]{width:18px;height:18px}
+.mcrz[data-d=nw]{top:-5px;left:-5px;cursor:nwse-resize}.mcrz[data-d=se]{bottom:-5px;right:-5px;cursor:nwse-resize}
+.mcrz[data-d=ne]{top:-5px;right:-5px;cursor:nesw-resize}.mcrz[data-d=sw]{bottom:-5px;left:-5px;cursor:nesw-resize}
+.mcrz:hover,.mchart.drag .mcrz{background:rgba(23,105,74,.28);border-radius:6px}
+.mchart.min .mcrz{display:none}
+.mctb{width:100%;border-collapse:collapse;font-size:12.5px;font-variant-numeric:tabular-nums}
+.mctb caption{caption-side:top;text-align:left;font:700 12.5px var(--font-display);padding:8px 0 5px}
+.mctb th{position:sticky;top:0;background:var(--surface2);color:var(--muted);font:600 11.5px var(--font-body);text-align:right;padding:6px 8px;border-bottom:1px solid var(--line)}
+.mctb th:first-child,.mctb td:first-child{text-align:left}
+.mctb td{padding:5px 8px;text-align:right;border-bottom:1px solid var(--line)}
+.mctb tbody tr:nth-child(even){background:var(--surface2)}
+.mctb tr.cur td{background:rgba(23,105,74,.16);font-weight:700}
+.mctb .neg{color:#d9503b}.mctb .pos{color:#1f8a5b}.mctb .blu{color:#3b8fe0}
+.mctbw{border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-top:8px}
 @keyframes mcin{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
 .mchart[hidden]{display:none}
 .mchart .mch{cursor:grab;touch-action:none;user-select:none}
 .mchart.drag{box-shadow:0 18px 50px rgba(0,0,0,.35)}.mchart.drag .mch{cursor:grabbing}
-.mcgrip{position:sticky;bottom:0;display:block;width:20px;height:20px;margin:-20px 0 0 auto;cursor:nwse-resize;touch-action:none;opacity:.7;border-bottom-right-radius:10px;background:linear-gradient(135deg,transparent 52%,var(--muted) 52% 58%,transparent 58% 70%,var(--muted) 70% 76%,transparent 76%)}
-.mcgrip:hover{opacity:1}.mchart.min .mcgrip{display:none}
-.mchart.min{width:auto;min-width:0;padding:0;border-radius:999px;overflow:hidden}
+.mchart.min{width:auto;min-width:0;min-height:0;height:auto!important;padding:0;border-radius:999px;overflow:hidden}.mchart.min .mcin{padding:0;overflow:hidden}
 .mcopen{display:flex;align-items:center;gap:8px;border:0;background:linear-gradient(135deg,#0d4a33,#17694a);color:#fff;font:600 13px var(--font-body);padding:9px 16px;cursor:pointer}
 .mcopen svg{width:18px;height:18px;fill:none;stroke:#ffe1a1;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .mch{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
@@ -179,7 +197,7 @@ tr.trow.on td{box-shadow:inset 0 0 0 1px var(--accent)}
 .mcnone b{font-size:13.5px}
 .mcnone p{margin:4px 0 10px;font-size:12.5px;color:var(--muted);line-height:1.5}
 .mcn{margin:4px 0 0;font-size:11.5px;color:var(--muted);line-height:1.4}
-@media (max-width:960px){.mchart{left:10px;right:10px;bottom:auto;top:54px;width:auto;max-height:55%}.mchart.min{left:auto}}
+@media (max-width:960px){.mchart{left:10px;right:10px;bottom:auto;top:54px;width:auto;max-height:70%}.mchart.min{left:auto}}
 @media (prefers-reduced-motion:reduce){.mchart,.mcsvg .mcline{animation:none}}
 .legend{position:absolute;z-index:2;left:10px;bottom:10px;max-width:min(250px,calc(100% - 130px));background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:9px 11px;box-shadow:var(--shadow);font-size:12px}
 .legend h4{margin:0 0 6px;font:600 12px var(--font-display);letter-spacing:.02em}
@@ -987,6 +1005,16 @@ function mcChart(D, layer) {
   MC.tips = tips; MC.geo = { l, pw, X: X(0) };
   return `<svg viewBox="0 0 ${W} ${H}" class="mcsvg" role="img" aria-label="Courbe ${layer === 'canopy' ? 'du couvert forestier' : 'de perte et de gain'}"><defs>${defs}</defs>${g}${body}${xl}<line id="mcguide" y1="${t}" y2="${t + ph}" stroke="var(--fg)" stroke-width="1" opacity="0" /><rect id="mchit" x="${l}" y="${t}" width="${pw}" height="${ph}" fill="transparent"/></svg>`;
 }
+function mcTable(D, layer) {
+  const py = clamp(S.year, 2001, 2025) - 2001, f = mcFmt; let head, row, cap;
+  if (layer === 'canopy') { cap = 'Couvert restant par année'; head = ['Année', 'Couvert (ha)', '% de 2000', 'Perte cumulée (ha)']; row = i => [f(D.rest[i]), D.forest > 0 ? nf1.format(D.rest[i] / D.forest * 100) + ' %' : '–', f(D.cl[i])]; }
+  else if (MC.metric === 'ann') { cap = 'Perte annuelle'; head = ['Année', 'Perte (ha)', '% du couvert de 2000']; row = i => [f(D.ann[i]), D.forest > 0 ? nf2.format(D.ann[i] / D.forest * 100) + ' %' : '–']; }
+  else { cap = 'Perte et gain cumulés'; head = ['Année', 'Perte (ha)', 'Gain (ha)', 'Bilan net (ha)']; row = i => { const n = D.cg[i] - D.cl[i]; return [f(D.cl[i]), f(D.cg[i]), (n > 0 ? '+' : '') + f(n)]; }; }
+  const cls = layer === 'canopy' ? ['', '', 'neg'] : MC.metric === 'ann' ? ['neg', ''] : ['neg', 'blu', ''];
+  let b = '';
+  for (let i = 24; i >= 0; i--) { const r = row(i); b += `<tr${i === py ? ' class="cur"' : ''}><td>${2001 + i}</td>` + r.map((v, k) => `<td class="${cls[k] || ''}">${v}</td>`).join('') + '</tr>'; }
+  return `<div class="mctbw"><table class="mctb"><caption>${cap}</caption><thead><tr>${head.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${b}</tbody></table></div>`;
+}
 function renderMapChart() { mcRender(); mcDecor(); }
 function mcRender() {
   const box = document.getElementById('mchart'); if (!box) return;
@@ -1011,6 +1039,7 @@ function mcRender() {
   <div class="mcrow">${chip('scope', 'sum', 'Ensemble', D.scope === 'sum')}${chip('scope', 'avg', 'Moyenne par CFCL', D.scope === 'avg')}${D.c ? chip('scope', 'sel', esc(D.c.name), D.scope === 'sel') : ''}${layer === 'loss' ? '<span class="mcsp"></span>' + chip('metric', 'cum', 'Cumulé', MC.metric === 'cum') + chip('metric', 'ann', 'Annuel', MC.metric === 'ann') : ''}</div>
   <div class="mck">${kp.map(k => `<div class="${k[2]}"><small>${k[0]}</small><b>${k[1]}</b></div>`).join('')}</div>
   <div class="mcw">${mcChart(D, layer)}<div class="mctip" id="mctip" hidden></div></div>
+  ${mcTable(D, layer)}
   <p class="mcn">${layer === 'canopy' ? (D.hasFlat ? 'Le gain, fourni en total sans année, n\'est pas déduit du couvert. Axe vertical tronqué.' : 'Axe vertical tronqué.') : MC.metric === 'ann' ? 'Trait pointillé : perte moyenne par an.' : (D.hasFlat ? 'Le gain est un total sans année : il se compare à la perte cumulée.' : 'Gain cumulé et perte cumulée depuis 2001.')}</p>`;
 }
 document.addEventListener('click', e => {
@@ -1035,29 +1064,32 @@ document.addEventListener('click', e => {
 })();
 
 /* ---------- Graphique sur la carte : déplaçable et redimensionnable ---------- */
-MC.pos = null; MC.w = null;
+MC.pos = null; MC.w = null; MC.h = null;
 const MCZ = {
   '+': '<path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/>',
   '-': '<path d="M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7"/>'
 };
+const MC_MINW = 300, MC_MINH = 190;
 function mcApply() {
   const box = document.getElementById('mchart'); if (!box || box.hidden) return;
   const par = box.offsetParent; if (!par) return;
   const pw = par.clientWidth, ph = par.clientHeight, min = box.classList.contains('min');
-  box.style.width = !min && MC.w ? clamp(MC.w, 300, Math.max(300, pw - 12)) + 'px' : '';
+  box.style.width = !min && MC.w ? clamp(MC.w, MC_MINW, Math.max(MC_MINW, pw - 8)) + 'px' : '';
+  box.style.height = !min && MC.h ? clamp(MC.h, MC_MINH, Math.max(MC_MINH, ph - 8)) + 'px' : '';
   if (MC.pos) {
     const w = box.offsetWidth, h = box.offsetHeight;
     const l = clamp(MC.pos.l, 0, Math.max(0, pw - w)), t = clamp(MC.pos.t, 0, Math.max(0, ph - Math.min(h, 120)));
     box.style.left = l + 'px'; box.style.top = t + 'px'; box.style.right = 'auto'; box.style.bottom = 'auto';
-    box.style.maxHeight = Math.max(140, ph - t - 8) + 'px';
+    box.style.maxHeight = Math.max(MC_MINH, ph - t - 4) + 'px';
   } else { box.style.left = box.style.top = box.style.right = box.style.bottom = box.style.maxHeight = ''; }
 }
 function mcDecor() {
   const box = document.getElementById('mchart'); if (!box || box.hidden) return;
   if (!box.classList.contains('min') && box.querySelector('.mch')) {
+    if (!box.querySelector(':scope > .mcin')) { const w = document.createElement('div'); w.className = 'mcin'; while (box.firstChild) w.appendChild(box.firstChild); box.appendChild(w); }
     const bt = box.querySelector('.mcbt');
-    if (bt && !bt.querySelector('[data-mcz]')) bt.insertAdjacentHTML('afterbegin', ['-', '+'].map(k => `<button type="button" class="mcx" data-mcz="${k}" aria-label="${k === '+' ? 'Agrandir le graphique' : 'Rétrécir le graphique'}" title="${k === '+' ? 'Agrandir le graphique' : 'Rétrécir le graphique'}"><svg viewBox="0 0 24 24">${MCZ[k]}</svg></button>`).join(''));
-    box.insertAdjacentHTML('beforeend', '<span class="mcgrip" title="Glisser pour redimensionner" aria-hidden="true"></span>');
+    if (bt && !bt.querySelector('[data-mcz]')) bt.insertAdjacentHTML('afterbegin', ['-', '+'].map(k => `<button type="button" class="mcx" data-mcz="${k}" aria-label="${k === '+' ? 'Agrandir le graphique' : 'Rétrécir le graphique'}" title="${k === '+' ? 'Agrandir le graphique' : 'Rétrécir le graphique'}"><svg viewBox="0 0 24 24" aria-hidden="true">${MCZ[k]}</svg></button>`).join(''));
+    box.insertAdjacentHTML('beforeend', ['n', 's', 'e', 'w', 'nw', 'ne', 'sw', 'se'].map(d => `<span class="mcrz" data-d="${d}" aria-hidden="true"></span>`).join(''));
   }
   mcApply();
 }
@@ -1067,9 +1099,14 @@ function mcDecor() {
   const here = () => ({ l: box.offsetLeft, t: box.offsetTop });
   box.addEventListener('pointerdown', e => {
     if (e.button && e.button !== 0) return;
-    if (e.target.closest('.mcgrip')) { if (!MC.pos) MC.pos = here(); rs = { id: e.pointerId, x: e.clientX, w: box.offsetWidth }; box.setPointerCapture(e.pointerId); box.classList.add('drag'); e.preventDefault(); return; }
+    const rz = e.target.closest('.mcrz');
+    if (rz) {
+      if (!MC.pos) MC.pos = here();
+      rs = { id: e.pointerId, d: rz.dataset.d, x: e.clientX, y: e.clientY, l: box.offsetLeft, t: box.offsetTop, w: box.offsetWidth, h: box.offsetHeight };
+      box.setPointerCapture(e.pointerId); box.classList.add('drag'); e.preventDefault(); return;
+    }
     if (!e.target.closest('.mch') || e.target.closest('button')) return;
-    const now = Date.now(); if (now - (box._lt || 0) < 350) { box._lt = 0; MC.pos = null; MC.w = null; box.removeAttribute('style'); mcApply(); e.preventDefault(); return; } box._lt = now;
+    const now = Date.now(); if (now - (box._lt || 0) < 350) { box._lt = 0; MC.pos = null; MC.w = null; MC.h = null; box.removeAttribute('style'); mcApply(); e.preventDefault(); return; } box._lt = now;
     const r = box.getBoundingClientRect(), pr = box.offsetParent.getBoundingClientRect();
     if (!MC.w) MC.w = box.offsetWidth;
     drag = { id: e.pointerId, dx: e.clientX - r.left, dy: e.clientY - r.top, pl: pr.left, pt: pr.top };
@@ -1077,7 +1114,15 @@ function mcDecor() {
     box.setPointerCapture(e.pointerId); box.classList.add('drag'); e.preventDefault();
   });
   box.addEventListener('pointermove', e => {
-    if (rs && e.pointerId === rs.id) { MC.w = clamp(rs.w + e.clientX - rs.x, 300, Math.max(300, box.offsetParent.clientWidth - 12)); mcApply(); }
+    if (rs && e.pointerId === rs.id) {
+      const par = box.offsetParent, pw = par.clientWidth, ph = par.clientHeight, dx = e.clientX - rs.x, dy = e.clientY - rs.y, d = rs.d;
+      let l = rs.l, t = rs.t, w = rs.w, h = rs.h;
+      if (d.includes('e')) w = clamp(rs.w + dx, MC_MINW, Math.max(MC_MINW, pw - rs.l));
+      if (d.includes('w')) { l = clamp(rs.l + dx, 0, Math.max(0, rs.l + rs.w - MC_MINW)); w = rs.l + rs.w - l; }
+      if (d.includes('s')) h = clamp(rs.h + dy, MC_MINH, Math.max(MC_MINH, ph - rs.t));
+      if (d.includes('n')) { t = clamp(rs.t + dy, 0, Math.max(0, rs.t + rs.h - MC_MINH)); h = rs.t + rs.h - t; }
+      MC.pos = { l, t }; MC.w = w; MC.h = h; mcApply();
+    }
     else if (drag && e.pointerId === drag.id) { MC.pos = { l: e.clientX - drag.pl - drag.dx, t: e.clientY - drag.pt - drag.dy }; mcApply(); }
   });
   const end = e => { if ((drag && e.pointerId === drag.id) || (rs && e.pointerId === rs.id)) { drag = rs = null; box.classList.remove('drag'); } };
@@ -1085,7 +1130,8 @@ function mcDecor() {
   box.addEventListener('click', e => {
     const z = e.target.closest('[data-mcz]'); if (!z) return;
     if (!MC.pos) MC.pos = here();
-    MC.w = clamp(box.offsetWidth * (z.dataset.mcz === '+' ? 1.18 : 1 / 1.18), 300, Math.max(300, box.offsetParent.clientWidth - 12)); mcApply();
+    const k = z.dataset.mcz === '+' ? 1.18 : 1 / 1.18;
+    MC.w = box.offsetWidth * k; MC.h = box.offsetHeight * k; mcApply();
   });
   window.addEventListener('resize', mcApply);
   if (window.ResizeObserver && box.parentElement) new ResizeObserver(mcApply).observe(box.parentElement);
@@ -1668,7 +1714,7 @@ function dataShell() {
   <div class="card"><h3>Fond de carte</h3><p>Contour de la RDC et anciennes provinces (11) : Natural Earth, domaine public, simplifié. Pour les 26 provinces actuelles, téléchargez la couche ADM1 (limites de provinces) en shapefile .zip ou GeoJSON, par exemple sur gisgeeks.com, HDX ou geoBoundaries, puis importez-la ici avec « Les provinces ». Elle est simplifiée à l'import et mémorisée sur cet appareil. Les noms de provinces sont lus dans le champ ADM1_FR, adm1_name, NAME_1, shapeName, nom ou province.</p>
     <label class="f" for="bkind">Cette couche remplace</label><select id="bkind"><option value="prov">Les provinces</option><option value="country">Le contour du pays</option><option value="both">Provinces et contour du pays</option></select>
     <input type="file" id="bfile" accept=".zip,.geojson,.json" aria-label="Fond de carte" style="margin-top:8px">
-    <div class="btns" style="margin:8px 0 0"><button class="btn" type="button" data-act="baseres">Utiliser le fond d'origine</button></div><div id="blist"></div></div>
+    <div class="btns" style="margin:8px 0 0"></div><div id="blist"></div></div>
   ${gcfCard()}
   <div class="card"><h3>Importer des statistiques (CSV)</h3><p>Deux formats, au choix. Perte et gain : id (ou nom), annee, perte_ha, gain_ha, foret_2000_ha. Occupation du sol : id (ou nom), annee, classe, superficie_ha, avec une ligne par classe et par année. Séparateur virgule ou point-virgule. L'id doit être celui de la CFCL. Les résultats s'affichent seuls dans l'onglet Détail.</p>
     <input type="file" id="cfile" accept=".csv,text/csv,text/plain" aria-label="Fichier CSV">
@@ -2661,12 +2707,12 @@ function loadBases(raw) {
     if (d && d.list) { BASES = d.list; S.baseId = d.active || 'orig'; }
     else { const o = JSON.parse(localStorage.getItem('obs-base-v1') || 'null'); if (o && o.country && o.prov) { BASES = [{ id: 'b0', name: 'Fond importé', del: false, country: o.country, prov: o.prov }]; S.baseId = 'b0'; } }
   } catch (_) {}
-  const cur = BASES.find(b => b.id === S.baseId && !b.del); BASE = cur || BASEGEO; if (!cur) S.baseId = 'orig';
+  let cur = BASES.find(b => b.id === S.baseId && !b.del) || BASES.find(b => !b.del); BASE = cur || BASEGEO; S.baseId = cur ? cur.id : 'orig';
 }
-function setBaseId(id) { const b = BASES.find(x => x.id === id && !x.del); S.baseId = b ? id : 'orig'; BASE = b || BASEGEO; saveBases(); drawBase(); updateView(); renderBm(); renderBList(); }
+function setBaseId(id) { const b = BASES.find(x => x.id === id && !x.del) || BASES.find(x => !x.del); S.baseId = b ? b.id : 'orig'; BASE = b || BASEGEO; saveBases(); drawBase(); updateView(); renderBm(); renderBList(); }
 function renderBm() {
   const box = $('#bmbases'); if (!box) return;
-  box.innerHTML = '<b style="margin-top:4px">Limites des provinces</b><label><input type="radio" name="bl" value="orig"' + (S.baseId === 'orig' ? ' checked' : '') + '> Natural Earth (11 provinces)</label>' + BASES.filter(b => !b.del).map(b => `<label><input type="radio" name="bl" value="${esc(b.id)}"${S.baseId === b.id ? ' checked' : ''}> ${esc(b.name)} (${b.prov.length} provinces)</label>`).join('');
+  box.innerHTML = '<b style="margin-top:4px">Limites des provinces</b>' + BASES.filter(b => !b.del).map(b => `<label><input type="radio" name="bl" value="${esc(b.id)}"${S.baseId === b.id ? ' checked' : ''}> ${esc(b.name)} (${b.prov.length} provinces)</label>`).join('');
 }
 function renderBList() {
   const b = $('#blist'); if (!b) return; const live = BASES.filter(x => !x.del), gone = BASES.filter(x => x.del);
@@ -2720,7 +2766,7 @@ function renderTrash() {
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-act]'); if (!b) return; const a = b.dataset.act, id = b.dataset.id;
   if (a === 'buse') setBaseId(id);
-  else if (a === 'bdel') { const x = BASES.find(q => q.id === id); if (x) { x.del = true; if (S.baseId === id) { S.baseId = 'orig'; BASE = BASEGEO; drawBase(); updateView(); } saveBases(); renderBm(); renderBList(); toast('Fond retiré : vous pouvez le rétablir'); } }
+  else if (a === 'bdel') { const x = BASES.find(q => q.id === id); if (x) { x.del = true; if (S.baseId === id) { const o = BASES.find(q => !q.del && q.id !== id); S.baseId = o ? o.id : 'orig'; BASE = o || BASEGEO; drawBase(); updateView(); } saveBases(); renderBm(); renderBList(); toast('Fond retiré : vous pouvez le rétablir'); } }
   else if (a === 'brest') { const x = BASES.find(q => q.id === id); if (x) { x.del = false; saveBases(); renderBm(); renderBList(); toast('Fond rétabli'); } }
   else if (a === 'bpurge') { BASES = BASES.filter(q => q.id !== id); saveBases(); renderBm(); renderBList(); }
   else if (a === 'frest') { const k = S.trashF.findIndex(t => t.cf.id === id); if (k >= 0) { const it = S.trashF.splice(k, 1)[0]; let nid = it.cf.id; while (byId(nid)) nid += '-b'; it.cf.id = nid; S.user.push(it.cf); if (it.ext) S.ext[nid] = it.ext; persist(); schedule(true); refreshPanel(); renderFTrash(); toast('Fiche rétablie'); } }
@@ -3236,7 +3282,6 @@ document.addEventListener('click', e => {
   else if (a === 'fdel') { const id = b.dataset.id; trashFiche(id); S.user = S.user.filter(c => c.id !== id); delete S.ext[id]; if (S.sel === id) S.sel = null; if (S.draft.editId === id) resetDraft(); persist(); toast('Fiche retirée'); setTab('fiche'); schedule(true); }
   else if (a === 'fexpcsv') { const t = fichesCsv(); $('#fexp').value = t; copyText(t, $('#fexp')); }
   else if (a === 'fexpjson') { const t = JSON.stringify(S.user.map(c => ({ id: c.id, nom: c.name, props: c.props || {}, geometry: { type: 'MultiPolygon', coordinates: c.polys } })), null, 1); $('#fexp').value = t; copyText(t, $('#fexp')); }
-  else if (a === 'baseres') { setBaseId('orig'); toast("Fond d'origine utilisé"); }
   else if (a === 'copyembed') copyText($('#embcode').value, $('#embcode'));
   else if (a === 'copylink') copyText($('#embl').value, $('#embl'));
   else if (a === 'addgeo') { const t = $('#gtxt').value.trim(); if (!t) toast('Collez un GeoJSON ou choisissez un fichier'); else addGeo(t); }
