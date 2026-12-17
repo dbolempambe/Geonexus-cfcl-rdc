@@ -3037,8 +3037,37 @@ async function gcfSync() {
     try { if (S.tab === 'data') { const o = document.getElementById('gcsync'); if (o) o.innerHTML = gcfSyncTxt(); } } catch (_) {}
   } catch (e) { GCFS.err = 'Worker injoignable ou liste absente'; }
 }
+
+/* --- mise à jour automatique des statistiques de perte (via le Worker) : ajoute sans rien remplacer --- */
+async function gcfStats() {
+  try {
+    const r = await fetch(AL_WORKER + 'stats'); if (!r.ok) return;
+    const J = await r.json(); if (!J || !J.stats) return;
+    let nw = 0, up = 0;
+    for (const id in J.stats) {
+      const c = byId(id); if (!c) continue; const s = J.stats[id] || {};
+      const yrs = Object.keys(s.loss || {}).map(Number).filter(y => y >= Y0 && y <= Y1);
+      let e = S.ext[id];
+      if (!e || (!Object.keys(e.loss || {}).length && !e.forest)) {
+        if (!yrs.length && !(s.forest > 0)) continue;
+        e = S.ext[id] = { loss: {}, gain: {}, forest: s.forest || 0, gainTot: 0 }; yrs.forEach(y => { e.loss[y] = s.loss[y]; }); nw++;
+      } else {
+        const last = Math.max(0, ...Object.keys(e.loss || {}).map(Number)); let add = false;
+        yrs.forEach(y => { if (y > last) { e.loss[y] = s.loss[y]; add = true; } });
+        if (add) up++;
+      }
+    }
+    GCFS.st = { t: Date.now(), nw, up, maj: J.maj, seuil: J.seuil };
+    if (nw || up) { persist(); schedule(true); }
+    const sig = nw + '|' + up; let old = ''; try { old = localStorage.getItem('obs-gcs-sig') || ''; } catch (_) {}
+    if ((nw || up) && sig !== old) toast('Statistiques de perte : ' + (nw ? nw + ' CFCL complétée' + (nw > 1 ? 's' : '') : '') + (nw && up ? ', ' : '') + (up ? up + ' avec une nouvelle année' : ''));
+    try { localStorage.setItem('obs-gcs-sig', sig); } catch (_) {}
+    try { const o = document.getElementById('gcsync'); if (o) o.innerHTML = gcfSyncTxt(); } catch (_) {}
+  } catch (_) {}
+}
 function gcfSyncTxt() {
-  if (GCFS.t) return 'Dernière synchronisation : ' + new Date(GCFS.t).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' }) + ' · ' + GCFS.n + ' demandes lues · ' + GCFS.add + ' ajoutée(s) · ' + GCFS.upd + ' mise(s) à jour.';
+  const st = GCFS.st ? ' Statistiques de perte (seuil ' + (GCFS.st.seuil || 30) + ' %) : ' + GCFS.st.nw + ' CFCL complétée(s), ' + GCFS.st.up + ' avec une nouvelle année.' : '';
+  if (GCFS.t) return st + ' ' + 'Dernière synchronisation : ' + new Date(GCFS.t).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' }) + ' · ' + GCFS.n + ' demandes lues · ' + GCFS.add + ' ajoutée(s) · ' + GCFS.upd + ' mise(s) à jour.';
   return GCFS.err ? 'Synchronisation automatique : ' + GCFS.err + '.' : 'Synchronisation automatique en attente…';
 }
 
@@ -3550,7 +3579,7 @@ function renderCompare() {
 
 /* ---------- Démarrage ---------- */
 window.addEventListener('hashchange', () => { if (readHash()) { setTab(S.tab); const c = S.sel && byId(S.sel); flyTo(c ? targetFor(c) : fitAll(), 0); schedule(true); } });
-restore(); loadBases(); drawBase(); renderBm(); updateDemoUi(); recoverState().then(recoverBases).catch(() => {}).then(() => { updateDemoUi(); return loadLayers(); }).then(fetchProject).then(() => { alRematch(); return alFetch(null, true); }).then(() => { alBadge(); gfwAuto(); setTimeout(gcfSync, 800); });
+restore(); loadBases(); drawBase(); renderBm(); updateDemoUi(); recoverState().then(recoverBases).catch(() => {}).then(() => { updateDemoUi(); return loadLayers(); }).then(fetchProject).then(() => { alRematch(); return alFetch(null, true); }).then(() => { alBadge(); gfwAuto(); setTimeout(() => gcfSync().then(gcfStats), 800); });
 const had = readHash();
 setTab(had && S.sel ? 'detail' : 'accueil');
 Object.assign(V, fitAll());
@@ -3799,6 +3828,7 @@ Object.assign(EN1, {"Exporter alertes.json": "Export alertes.json"});
 Object.assign(EN1, {"Symbologie":"Symbology"});
 Object.assign(EN1, {"Alertes": "Alerts", ": les alertes hebdomadaires de déforestation dans les CFCL, mises à jour chaque semaine depuis GFW, avec graphique, classement et carte.": ": weekly deforestation alerts in the CFCLs, updated every week from GFW, with chart, ranking and map."});
 Object.assign(EN1, {"Synchronisation automatique en attente…": "Automatic synchronisation pending…", "Dernière synchronisation : ": "Last synchronisation: "});
+Object.assign(EN1, {"Statistiques de perte (seuil ": "Loss statistics (threshold "});
 (function () {
   const NUM = /\d+(?:[  ]\d{3})*(?:,\d+)?/g;
   const D = EN1;
